@@ -8,14 +8,14 @@ Locations:
 - `$XDG_CONFIG_HOME/unixnotis/config.toml`
 - fallback: `$HOME/.config/unixnotis/config.toml`
 
-If the file is missing, built-in defaults are used. Unknown keys are ignored with a warning.
+If the file is missing, built-in defaults are used. Unknown keys are ignored and logged.
 Runtime sanitization clamps out-of-range values to safe limits.
 
 ## Reload behavior
 
 - The daemon, panel, and popup UIs watch for config changes.
 - Updates are applied without restarting the service.
-- Invalid values fall back to the last valid configuration.
+- Reload failures keep the previous valid configuration.
 
 ## Minimal example
 
@@ -43,6 +43,16 @@ popup_css = "popup.css"
 panel_css = "panel.css"
 widgets_css = "widgets.css"
 ```
+
+## Defaults snapshot (widgets)
+
+The default panel includes:
+- Sliders: Volume, Brightness
+- Toggles: Wi-Fi, Bluetooth, Airplane, Night
+- Stats: CPU, RAM, Battery
+- Cards: Calendar, Weather (static unless configured)
+
+See `Widgets` for the full schema and default command backends.
 
 ## Section reference
 
@@ -102,10 +112,17 @@ Defaults:
 
 ### [theme]
 Theme CSS file names resolve relative to the config directory. Alpha values are clamped to
-`0.0..=1.0` and dimensions are clamped to safe ranges. Custom `base.css` files should define
-`unixnotis-surface-base` and `unixnotis-card-base` so alpha overrides apply exactly once.
+`0.0..=1.0` and dimensions are clamped to safe ranges.
+
+- `border_width`: card/control border thickness.
+- `card_radius`: card corner radius.
+- `surface_alpha`, `surface_strong_alpha`, `card_alpha`.
+- `shadow_soft_alpha`, `shadow_strong_alpha`.
 
 ### [widgets]
+- `refresh_interval_ms`: base refresh interval for widget polling.
+- `refresh_interval_slow_ms`: slower interval used during stable periods.
+
 See `Widgets` for the widget schema and command examples.
 
 ### [[rules]]

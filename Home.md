@@ -15,6 +15,7 @@ panel, and toast popups. This wiki mirrors the layout used by Waybar’s documen
 ## Seeking help?
 
 - [Troubleshooting](Troubleshooting)
+- [Performance](Performance)
 - [CLI](CLI)
 - [D-Bus API](D-Bus-API)
 

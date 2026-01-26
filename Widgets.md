@@ -19,6 +19,41 @@ command is missing or fails, the widget falls back to polling.
 3. Stats (`[[widgets.stats]]`)
 4. Cards (`[[widgets.cards]]`)
 
+## Default widgets and backends
+
+Default slider backends:
+- Volume: `wpctl` (PipeWire/WirePlumber)
+- Brightness: `brightnessctl`
+
+Default toggles:
+- Wi-Fi: `nmcli`
+- Bluetooth: `bluetoothctl` (watch: `dbus-monitor`)
+- Airplane: `rfkill` (watch: `udevadm`)
+- Night: `gammastep` (Hyprland prefers `hyprsunset` when available)
+
+Default stats:
+- CPU: `builtin:cpu`
+- RAM: `builtin:memory`
+- Battery: `builtin:battery`
+
+Default cards:
+- Calendar: built-in GTK calendar
+- Weather: styled card with no built-in data (set `cmd` to populate)
+
+Runtime backends can migrate to alternatives when a preferred command is missing.
+
+## Command execution
+
+- Simple commands run directly (no shell).
+- Commands containing shell syntax are run through `sh -c`.
+- Simple commands are faster and avoid shell overhead.
+
+When a pipeline is required, use an explicit shell command:
+
+```toml
+cmd = "sh -c 'sensors | awk \"/Package id 0/ { print $4 }\"'"
+```
+
 ## Slider widgets
 
 `[widgets.volume]` and `[widgets.brightness]` share the same schema:
@@ -59,7 +94,7 @@ watch_cmd = "dbus-monitor --system type=signal,sender=org.bluez"
 ```
 
 Notes:
-- `kind` applies runtime defaults and can be omitted for custom toggles.
+- `kind` (or `id`) applies runtime defaults and is the stable backend identifier.
 - `watch_cmd` is optional and may be disabled at runtime if unavailable.
 
 ## Stat widgets
@@ -78,13 +113,13 @@ Example:
 
 ```toml
 [[widgets.stats]]
-label = "CPU"
-icon = "utilities-system-monitor-symbolic"
-cmd = "builtin:cpu"
+label = "Network"
+icon = "network-wired-symbolic"
+cmd = "builtin:net:enp3s0"
 min_height = 72
 ```
 
-If `cmd` is a shell command, stdout is used as the widget value.
+If `cmd` is a shell command, its stdout is used as the widget value.
 
 ## Card widgets
 
@@ -101,6 +136,7 @@ min_height = 180
 monospace = false
 ```
 
-`cmd` output is rendered as the card body. When `cmd` is omitted and `kind` is a known
-built-in (for example `calendar`), the card renders its internal data source.
+Notes:
+- When `kind = "calendar"` and `cmd` is omitted, a GTK calendar is rendered.
+- When `kind = "weather"` and `cmd` is omitted, the card shows the configured subtitle.
 

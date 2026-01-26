@@ -29,14 +29,30 @@ Later files override earlier rules.
 
 ## Theme tokens
 
-`base.css` defines the palette and theme hooks. The most commonly adjusted tokens:
+`base.css` defines the palette and theme hooks. Adjust these first to re-skin the UI
+without touching component rules.
 
+Common tokens:
 - `unixnotis-surface-base`, `unixnotis-card-base`
 - `unixnotis-text`, `unixnotis-muted`, `unixnotis-accent`
 - `unixnotis-panel-grad-1/2/3`
 - `unixnotis-notification-bg-1/2`
 
-Adjust these first to re-skin the UI without touching component rules.
+## Config-driven theme knobs
+
+The `[theme]` section in `config.toml` controls alpha and geometry values applied at
+runtime:
+
+```toml
+[theme]
+border_width = 1
+card_radius = 16
+surface_alpha = 0.88
+surface_strong_alpha = 0.96
+card_alpha = 0.94
+shadow_soft_alpha = 0.30
+shadow_strong_alpha = 0.55
+```
 
 ## Common selectors
 
@@ -60,9 +76,12 @@ Empty state (no notifications):
 - `.unixnotis-empty-label`
 
 Widgets:
-- `.unixnotis-widget`
-- `.unixnotis-widget-title`
-- `.unixnotis-widget-value`
+- `.unixnotis-quick-controls`
+- `.unixnotis-quick-slider`
+- `.unixnotis-toggle`
+- `.unixnotis-stat-card`
+- `.unixnotis-info-card`
+- `.unixnotis-media-card`
 
 ## Empty state layout
 
@@ -81,6 +100,23 @@ Example:
   font-size: 12px;
   text-transform: uppercase;
   color: @unixnotis-muted;
+}
+```
+
+## Widget styling examples
+
+```css
+.unixnotis-quick-slider {
+  border-radius: 16px;
+}
+
+.unixnotis-toggle:checked {
+  background: alpha(@unixnotis-accent, 0.25);
+}
+
+.unixnotis-stat-value {
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 ```
 

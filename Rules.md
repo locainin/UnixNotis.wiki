@@ -18,7 +18,11 @@ All matches are case-insensitive substring matches.
 - `resident`: force resident flag.
 - `transient`: force transient flag.
 
-## Example
+## Order
+
+Rules are evaluated in order. Later rules can override earlier ones.
+
+## Examples
 
 ```toml
 [[rules]]
@@ -33,9 +37,4 @@ summary = "alert"
 force_urgency = "critical"
 expire_timeout_ms = 10000
 ```
-
-## Notes
-
-- Rules are evaluated in order. Later rules can override earlier ones.
-- Only the fields present in a rule are applied.
 
