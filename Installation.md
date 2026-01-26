@@ -33,6 +33,11 @@ Installer actions:
 - writes config and theme files under `$XDG_CONFIG_HOME/unixnotis`
 - installs and enables the systemd user unit
 
+After a successful install, the UI offers optional build acceleration. It can
+write a local `.cargo/config.toml` that uses a wrapper script for `sccache` and
+`mold` when available. This is opt-in, local to the repository, and safe to
+remove if not desired.
+
 ### Trial run
 
 Trial mode temporarily replaces the current notification daemon and restores it on exit.
@@ -75,4 +80,3 @@ state.
 - Confirm GTK4 + gtk4-layer-shell are installed.
 - Confirm the compositor allows layer-shell surfaces.
 - Run `noticenterctl open-panel` to validate panel control.
-
