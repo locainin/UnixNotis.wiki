@@ -10,6 +10,7 @@ panel, and toast popups. This wiki mirrors the layout used by Waybar’s documen
 - [Installation](Installation)
 - [Configuration](Configuration)
 - [Styling](Styling)
+- [Paths and Files](Paths-and-Files)
 
 ## Seeking help?
 
@@ -26,5 +27,6 @@ panel, and toast popups. This wiki mirrors the layout used by Waybar’s documen
 UnixNotis widgets are configured in `config.toml` and rendered in the panel.
 
 - [Widgets](Widgets)
+- [Rules](Rules)
 - [Examples](Examples)
 
