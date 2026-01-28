@@ -97,6 +97,38 @@ Notes:
 - `kind` (or `id`) applies runtime defaults and is the stable backend identifier.
 - `watch_cmd` is optional and may be disabled at runtime if unavailable.
 
+### Per-toggle CSS classes
+
+Each toggle always has the base class:
+
+- `.unixnotis-toggle`
+
+In addition, when `kind` is set, the UI adds a stable kind-specific class:
+
+- `.unixnotis-toggle-kind-<kind>`
+
+This enables per-toggle styling (for example: Wi-Fi and Bluetooth can have
+different accent colors) without duplicating widget configs.
+
+Class generation rules:
+
+- Lowercases ASCII letters.
+- Converts `_` and non-alphanumeric characters to `-`.
+- Collapses repeated `-` and trims leading/trailing `-`.
+- If the result is empty, no kind-specific class is added.
+
+Example:
+
+```css
+.unixnotis-toggle.unixnotis-toggle-kind-wifi {
+  border-color: alpha(@unixnotis-accent, 0.5);
+}
+
+.unixnotis-toggle.unixnotis-toggle-kind-bluetooth {
+  border-color: alpha(@unixnotis-accent-2, 0.5);
+}
+```
+
 ## Stat widgets
 
 Stats can use built-in readers or custom commands. Built-ins read from procfs/sysfs and
@@ -139,4 +171,3 @@ monospace = false
 Notes:
 - When `kind = "calendar"` and `cmd` is omitted, a GTK calendar is rendered.
 - When `kind = "weather"` and `cmd` is omitted, the card shows the configured subtitle.
-

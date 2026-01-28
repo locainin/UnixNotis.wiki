@@ -79,6 +79,7 @@ Widgets:
 - `.unixnotis-quick-controls`
 - `.unixnotis-quick-slider`
 - `.unixnotis-toggle`
+- `.unixnotis-toggle-kind-<kind>` (added when a toggle `kind` is set)
 - `.unixnotis-stat-card`
 - `.unixnotis-info-card`
 - `.unixnotis-media-card`
@@ -114,6 +115,14 @@ Example:
   background: alpha(@unixnotis-accent, 0.25);
 }
 
+.unixnotis-toggle.unixnotis-toggle-kind-wifi:checked {
+  background: alpha(@unixnotis-accent, 0.25);
+}
+
+.unixnotis-toggle.unixnotis-toggle-kind-bluetooth:checked {
+  background: alpha(@unixnotis-accent-2, 0.25);
+}
+
 .unixnotis-stat-value {
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -124,4 +133,3 @@ Example:
 
 CSS files are watched for changes and reloaded on write. Large edits are coalesced
 into a single reload to avoid flicker.
-
