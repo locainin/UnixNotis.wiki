@@ -33,6 +33,23 @@ Installer actions:
 - writes config and theme files under `$XDG_CONFIG_HOME/unixnotis`
 - installs and enables the systemd user unit
 
+### Reset and restore
+
+The installer’s **Reset config** option now shows a submenu:
+
+- **Reset to defaults**: overwrites `config.toml` and theme CSS with bundled defaults.
+- **Restore backup**: replaces current files with a selected backup snapshot.
+
+Backups are created during reset and stored under:
+`$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD`
+
+Retention is controlled by `$XDG_CONFIG_HOME/unixnotis/installer.toml`:
+
+```toml
+[backups]
+keep = 3
+```
+
 After a successful install, the UI offers optional build acceleration. It can
 write a local `.cargo/config.toml` that uses a wrapper script for `sccache` and
 `mold` when available. This is opt-in, local to the repository, and safe to

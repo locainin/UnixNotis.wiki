@@ -14,6 +14,20 @@ This page summarizes the paths UnixNotis uses at runtime.
 - `$XDG_CONFIG_HOME/unixnotis/popup.css`
 - `$XDG_CONFIG_HOME/unixnotis/widgets.css`
 
+## Installer settings
+
+- Installer config: `$XDG_CONFIG_HOME/unixnotis/installer.toml`
+  - Controls backup retention for reset/restore.
+  - Default:
+    - `[backups] keep = 3`
+
+## Backups (reset/restore)
+
+- Backups live under: `$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD`
+- Multiple resets on the same day add a numeric suffix:
+  - `Backup-YYYY-MM-DD-001`, `Backup-YYYY-MM-DD-002`, ...
+- Old backups are pruned to the configured keep count.
+
 ## State
 
 - `$XDG_STATE_HOME/unixnotis/state.json`
@@ -30,4 +44,3 @@ This page summarizes the paths UnixNotis uses at runtime.
 
 The installer manages the user service. Unit files are stored under:
 - `$XDG_CONFIG_HOME/systemd/user/`
-
