@@ -24,6 +24,104 @@ popup_css = "popup.css"
 widgets_css = "widgets.css"
 ```
 
+## Example One: Hotpink fade (panel)
+
+![Example One](images/ExampleOne.png)
+
+This example uses the default-like widgets plus a hotpink accent that fades into
+the lower-right of the panel background. Apply the widget config below and then
+add the base theme tweak.
+
+### ExampleOne config.toml
+
+```toml
+[panel]
+anchor = "right"
+width = 420
+empty_text = "NO NOTIFICATIONS"
+
+[widgets]
+refresh_interval_ms = 1000
+refresh_interval_slow_ms = 3000
+
+[widgets.volume]
+enabled = true
+label = "Volume"
+icon = "audio-volume-high-symbolic"
+icon_muted = "audio-volume-muted-symbolic"
+get_cmd = "wpctl get-volume @DEFAULT_AUDIO_SINK@"
+set_cmd = "wpctl set-volume @DEFAULT_AUDIO_SINK@ {value}%"
+
+[widgets.brightness]
+enabled = true
+label = "Brightness"
+icon = "display-brightness-symbolic"
+get_cmd = "brightnessctl -m"
+set_cmd = "brightnessctl s {value}%"
+
+[[widgets.toggles]]
+kind = "wifi"
+label = "Wi-Fi"
+icon = "network-wireless-signal-excellent-symbolic"
+state_cmd = "nmcli radio wifi"
+on_cmd = "nmcli radio wifi on"
+off_cmd = "nmcli radio wifi off"
+watch_cmd = "nmcli -t monitor"
+
+[[widgets.toggles]]
+kind = "bluetooth"
+label = "Bluetooth"
+icon = "bluetooth-active-symbolic"
+state_cmd = "bluetoothctl show"
+on_cmd = "bluetoothctl power on"
+off_cmd = "bluetoothctl power off"
+watch_cmd = "dbus-monitor --system type=signal,sender=org.bluez"
+
+[[widgets.toggles]]
+kind = "airplane"
+label = "Airplane"
+icon = "airplane-mode-symbolic"
+state_cmd = "rfkill list all"
+on_cmd = "rfkill block all"
+off_cmd = "rfkill unblock all"
+watch_cmd = "udevadm monitor --udev --subsystem-match=rfkill"
+
+[[widgets.toggles]]
+kind = "night"
+label = "Night"
+icon = "weather-clear-night-symbolic"
+state_cmd = "pgrep -x gammastep >/dev/null 2>&1"
+on_cmd = "nohup gammastep -m wayland -l 0:0 -t 4500:4500 -P >/dev/null 2>&1 &"
+off_cmd = "pkill -x gammastep >/dev/null 2>&1; gammastep -x >/dev/null 2>&1"
+
+[[widgets.stats]]
+label = "CPU"
+icon = "utilities-system-monitor-symbolic"
+cmd = "builtin:cpu"
+min_height = 72
+
+[[widgets.stats]]
+label = "RAM"
+icon = "drive-harddisk-symbolic"
+cmd = "builtin:memory"
+min_height = 72
+
+[[widgets.cards]]
+kind = "calendar"
+title = "Calendar"
+icon = "x-office-calendar-symbolic"
+min_height = 180
+```
+
+### ExampleOne base.css
+
+```css
+@define-color unixnotis-panel-grad-1 alpha(#1a1821, 0.96);
+@define-color unixnotis-panel-grad-2 alpha(#1f1c28, 0.97);
+/* Hotpink accent fade for the lower-right edge. */
+@define-color unixnotis-panel-grad-3 alpha(#ff69b4, 0.6);
+```
+
 ## Default-like widgets
 
 ```toml
@@ -241,4 +339,3 @@ cmd = "sh -c 'checkupdates | wc -l'"
 min_height = 120
 monospace = true
 ```
-
