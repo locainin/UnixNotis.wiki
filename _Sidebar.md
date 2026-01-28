@@ -1,0 +1,19 @@
+# UnixNotis
+
+- [Home](Home)
+- [Installation](Installation)
+- [Configuration](Configuration)
+- [Styling](Styling)
+- [Widgets](Widgets)
+- [Rules](Rules)
+- [D-Bus API](D-Bus-API)
+- [CLI](CLI)
+- [Troubleshooting](Troubleshooting)
+- [Development](Development)
+- [Performance](Performance)
+- [Paths and Files](Paths-and-Files)
+
+## Examples
+
+- [Examples](Examples)
+- [Example One (Hotpink fade)](Example-One-Hotpink-Fade)

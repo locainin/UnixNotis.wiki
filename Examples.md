@@ -1,10 +1,7 @@
 # Examples
 
-This page is a gallery of complete themes. Each example has a screenshot and a
-single link to the full config + CSS used to produce it.
+Complete, copy-pasteable themes.
 
-## Example One (Hotpink fade)
+- [Example One (Hotpink fade)](Example-One-Hotpink-Fade)
 
 ![Example One](images/ExampleOne.png)
-
-[View the full Example One config + CSS](ExampleOne.md)

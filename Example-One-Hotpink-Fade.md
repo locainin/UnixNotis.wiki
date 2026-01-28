@@ -5,7 +5,9 @@
 This page contains the exact configuration and theme overrides used for the
 screenshot above.
 
-## config.toml
+<details>
+<summary><strong>config.toml</strong></summary>
+
 
 ```toml
 rules = []
@@ -201,7 +203,11 @@ shadow_soft_alpha = 0.28
 shadow_strong_alpha = 0.6
 ```
 
-## base.css
+</details>
+
+<details>
+<summary><strong>base.css</strong></summary>
+
 
 ```css
 /* UnixNotis base theme
@@ -266,3 +272,5 @@ shadow_strong_alpha = 0.6
 }
 /* End of base theme. */
 ```
+
+</details>
