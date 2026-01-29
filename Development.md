@@ -36,7 +36,7 @@ Remove `.cargo/config.toml` and the wrapper script to disable build acceleration
 ## CSS validation
 
 ```sh
-cargo run --release -p css-check -- --config $XDG_CONFIG_HOME/unixnotis
+noticenterctl css-check
 ```
 
 ## Logging

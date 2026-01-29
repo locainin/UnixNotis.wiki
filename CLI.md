@@ -35,6 +35,7 @@ cargo run --release -p noticenterctl -- open-panel
 - `inhibit <reason> [--scope <all|popups>]`
 - `uninhibit <id>`
 - `list-inhibitors`
+- `css-check`
 
 ## Debug logging
 
@@ -65,7 +66,15 @@ noticenterctl uninhibit "$TOKEN"
 noticenterctl list-inhibitors
 ```
 
+## CSS validation
+
+`css-check` scans `$XDG_CONFIG_HOME/unixnotis` (or `$HOME/.config/unixnotis` when XDG is unset),
+skipping backup directories, and reports CSS parse errors.
+
+```sh
+noticenterctl css-check
+```
+
 ## Related
 
 - D-Bus API reference: `dbus.md`
-
