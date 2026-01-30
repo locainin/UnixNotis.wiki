@@ -10,6 +10,13 @@
 - `crates/unixnotis-installer`: Installer and systemd integration.
 - `crates/noticenterctl`: CLI control tool.
 
+## Internal module layout
+
+- `crates/unixnotis-center/src/dbus/`: D-Bus backoff, command, seed, and type helpers.
+- `crates/unixnotis-installer/src/main/`: Installer UI flow, event handlers, and worker actions.
+- `crates/unixnotis-ui/src/css/`: CSS loading, overrides, and watcher helpers.
+- `crates/unixnotis-core/src/model_*`: Notification model split into types, images, and views.
+
 ## Build and test
 
 ```sh

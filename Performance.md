@@ -13,6 +13,18 @@ Long-running `watch_cmd` entries (for volume, Wi-Fi, Bluetooth, rfkill) update w
 on events and reduce polling. When a watch command is unavailable, the widget falls
 back to polling.
 
+## Media marquee cost
+
+Long media titles scroll with a marquee effect, which triggers periodic redraws.
+If lower idle CPU is preferred, either increase the title threshold or disable the
+media widget entirely:
+
+```toml
+[media]
+title_char_limit = 48
+enabled = false
+```
+
 ## Increase refresh intervals
 
 For lightweight dashboards, increase refresh intervals:
@@ -39,4 +51,3 @@ enabled = false
 [widgets.brightness]
 enabled = false
 ```
-
