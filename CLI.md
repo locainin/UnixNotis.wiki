@@ -69,7 +69,9 @@ noticenterctl list-inhibitors
 ## CSS validation
 
 `css-check` scans `$XDG_CONFIG_HOME/unixnotis` (or `$HOME/.config/unixnotis` when XDG is unset),
-skipping backup directories, and reports CSS parse errors.
+skipping backup directories, and reports CSS parse errors plus override warnings
+(duplicate selectors/properties, including inside `@media`, `@supports`, `@layer`, `@container`,
+and `@document` blocks).
 
 ```sh
 noticenterctl css-check

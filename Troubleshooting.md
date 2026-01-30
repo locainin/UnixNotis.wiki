@@ -17,7 +17,8 @@
 
 - Confirm icon themes are installed (`hicolor` is required).
 - Confirm notification image hints contain valid paths.
-- Validate CSS changes with `noticenterctl css-check` if custom themes are used.
+- Validate CSS changes with `noticenterctl css-check` if custom themes are used; warnings often
+  indicate intentional overrides but are useful to catch accidental duplicates.
 
 ## Widgets not updating
 
