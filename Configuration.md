@@ -122,9 +122,16 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
 ### [widgets]
 - `refresh_interval_ms`: base refresh interval for widget polling.
 - `refresh_interval_slow_ms`: slower interval used during stable periods.
+- `[[widgets.stats]].plugin`: optional external plugin for stat values.
+- `[[widgets.cards]].plugin`: optional external plugin for card content.
+
+Plugin block fields:
+- `api_version`: plugin contract version (currently `1`).
+- `command`: simple executable command (no shell metacharacters).
+- `timeout_ms`: plugin runtime timeout in milliseconds.
+- `max_output_bytes`: maximum accepted plugin stdout payload size.
 
 See `Widgets` for the widget schema and command examples.
 
 ### [[rules]]
 Rules match notification fields and apply overrides. See `Rules` for details and examples.
-

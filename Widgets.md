@@ -171,3 +171,122 @@ monospace = false
 Notes:
 - When `kind = "calendar"` and `cmd` is omitted, a GTK calendar is rendered.
 - When `kind = "weather"` and `cmd` is omitted, the card shows the configured subtitle.
+
+### Calendar widget styling
+
+The calendar card is a GTK `GtkCalendar` widget. Its CSS node tree (per GTK4 docs)
+looks like:
+
+```
+calendar.view
++-- header
+|   +-- button
+|   +-- stack.month
+|   +-- button
+|   +-- button
+|   +-- label.year
+|   +-- button
++-- grid
+    +-- label[.day-name][.week-number][.day-number][.other-month][.today]
+```
+
+Useful selectors in `widgets.css`:
+- `.unixnotis-calendar` for the card root
+- `.unixnotis-calendar .header` for the header row
+- `.unixnotis-calendar .day-name`, `.day-number`, `.other-month`, `.today`, `:selected`
+- `.unixnotis-calendar header > button:nth-child(1)` (prev month)
+- `.unixnotis-calendar header > button:nth-child(3)` (next month)
+- `.unixnotis-calendar header > button:nth-child(4)` (prev year)
+- `.unixnotis-calendar header > button:nth-child(6)` (next year)
+
+Example (icon-forced month navigation):
+
+```css
+.unixnotis-calendar header > button:nth-child(1) {
+  -gtk-icon-source: -gtk-icontheme("go-previous-symbolic");
+}
+
+.unixnotis-calendar header > button:nth-child(3) {
+  -gtk-icon-source: -gtk-icontheme("go-next-symbolic");
+}
+```
+
+## Widget plugin API (v1)
+
+Stats and cards support an external plugin block:
+
+- `[[widgets.stats]].plugin`
+- `[[widgets.cards]].plugin`
+
+When `plugin` is set, it takes precedence over `cmd`.
+
+### Plugin config schema
+
+```toml
+[[widgets.stats]]
+label = "VPN"
+icon = "network-vpn-symbolic"
+min_height = 72
+
+[widgets.stats.plugin]
+api_version = 1
+command = "scripts/vpn_widget"
+timeout_ms = 1500
+max_output_bytes = 8192
+```
+
+Fields:
+- `api_version`: currently `1`.
+- `command`: executable command path + args.
+- `timeout_ms`: command timeout in milliseconds.
+- `max_output_bytes`: maximum accepted stdout payload size.
+
+Security/runtime notes:
+- Plugin commands must be simple commands (no shell metacharacters, no `sh -c`).
+- Invalid plugin configs are disabled at runtime with a warning.
+- Oversized payloads, invalid JSON, and version mismatches are rejected.
+
+### Stat plugin payload (v1)
+
+Stdout must be JSON:
+
+```json
+{
+  "api_version": 1,
+  "text": "42%"
+}
+```
+
+### Card plugin payload (v1)
+
+Stdout must be JSON:
+
+```json
+{
+  "api_version": 1,
+  "title": "Weather",
+  "text": "72F, clear"
+}
+```
+
+Notes:
+- `title` is optional; when omitted, configured card title is kept.
+- `text` is required and becomes the card body.
+
+### Command-driven widgets (legacy/compatible path)
+
+Existing `cmd` fields remain fully supported:
+
+```toml
+[[widgets.cards]]
+title = "Weather"
+icon = "weather-clear-symbolic"
+cmd = "scripts/weather.sh"
+min_height = 180
+monospace = true
+```
+
+Guidelines:
+- `cmd` stdout becomes the card body (multi-line output is supported).
+- Prefer watch-based flows where possible to reduce polling pressure.
+- Keep scripts fast and deterministic.
