@@ -1,7 +1,7 @@
 # Widgets
 
-Widgets are configured under `[widgets]` in `config.toml`. The panel renders sliders,
-toggles, stats, and cards in that order. Widgets can be disabled by setting
+Widgets are configured under `[widgets]` in `config.toml`. The panel renders quick controls,
+media, toggles, stats, and cards in that order. Widgets can be disabled by setting
 `enabled = false` or removing entries from the list.
 
 ## Refresh cadence
@@ -14,10 +14,11 @@ command is missing or fails, the widget falls back to polling.
 
 ## Widget order
 
-1. Sliders (`[widgets.volume]`, `[widgets.brightness]`)
-2. Toggles (`[[widgets.toggles]]`)
-3. Stats (`[[widgets.stats]]`)
-4. Cards (`[[widgets.cards]]`)
+1. Quick controls (`[widgets.volume]`, `[widgets.brightness]`)
+2. Media (`[media]`, when enabled and an active player is present)
+3. Toggles (`[[widgets.toggles]]`)
+4. Stats (`[[widgets.stats]]`)
+5. Cards (`[[widgets.cards]]`)
 
 ## Default widgets and backends
 

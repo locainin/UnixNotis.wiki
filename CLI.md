@@ -79,4 +79,4 @@ noticenterctl css-check
 
 ## Related
 
-- D-Bus API reference: `dbus.md`
+- D-Bus API reference: `D-Bus-API`

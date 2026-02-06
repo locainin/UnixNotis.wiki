@@ -35,4 +35,5 @@
 
 - Run the installer and choose **Reset config** → **Restore backup**.
 - Backups live under `$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD`.
+- Fallback backup path: `$HOME/.config/unixnotis/Backup-YYYY-MM-DD`.
 - Retention is controlled in `$XDG_CONFIG_HOME/unixnotis/installer.toml`.
