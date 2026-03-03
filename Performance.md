@@ -25,6 +25,9 @@ title_char_limit = 48
 enabled = false
 ```
 
+Media metadata retries are bounded per player, so delayed metadata updates should not
+accumulate unbounded background retry tasks under bursty player signals.
+
 ## Increase refresh intervals
 
 For lightweight dashboards, increase refresh intervals:

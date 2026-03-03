@@ -7,6 +7,12 @@
 - Confirm the compositor allows layer-shell surfaces.
 - Run `noticenterctl open-panel --debug info` and review logs.
 
+## Panel looks too large on laptop screens
+
+- `panel.width` is now treated as a requested width and may be capped by monitor size at runtime.
+- For tighter layouts, reduce `[panel].width` and adjust `[panel.margin]`.
+- For side anchors, `respect_work_area = true` keeps the panel from overlapping reserved bars.
+
 ## Popups missing or delayed
 
 - Confirm the daemon is running: `systemctl --user status unixnotis-daemon`.
@@ -17,6 +23,7 @@
 
 - Confirm icon themes are installed (`hicolor` is required).
 - Confirm notification image hints contain valid paths.
+- Popup file-backed icons are normalized to the popup icon target size; oversized source files should no longer render giant icons.
 - Validate CSS changes with `noticenterctl css-check` if custom themes are used; warnings often
   indicate intentional overrides but are useful to catch accidental duplicates.
 

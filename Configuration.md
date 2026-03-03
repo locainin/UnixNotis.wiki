@@ -65,8 +65,10 @@ See `Widgets` for the full schema and default command backends.
 
 ### [panel]
 - `anchor`: `top-right`, `top-left`, `bottom-right`, `bottom-left`, `top`, `bottom`, `left`, `right`.
-- `width`: width in logical pixels.
+- `width`: requested width in logical pixels.
+  On smaller displays, runtime caps this to a monitor-aware maximum so the panel remains usable.
 - `height`: 0 uses compositor-driven height.
+  For side anchors (`left`/`right`), height uses monitor/work-area bounds with a dynamic bottom gap.
 - `keyboard_interactivity`: `none`, `on-demand`, `exclusive`.
 - `output`: optional Wayland output name.
 - `close_on_blur`: hide when the panel loses focus.
@@ -83,6 +85,8 @@ Defaults:
 
 ### [popups]
 - `anchor`, `width`, `spacing`, `max_visible`.
+- `width`: requested width in logical pixels.
+  On smaller displays, runtime caps this to a monitor-aware maximum so popup cards do not dominate the screen.
 - `default_timeout_ms`, `critical_timeout_ms`.
 - `allow_click_through`: disable input handling when true.
 - `output`: optional Wayland output name.
