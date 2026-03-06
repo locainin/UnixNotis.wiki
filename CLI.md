@@ -47,7 +47,8 @@ UNIXNOTIS_DIAGNOSTIC=1 noticenterctl open-panel --debug verbose
 
 ## Listing notifications
 
-The `--full` flag emits summaries and bodies when diagnostic mode is enabled:
+The `--full` flag emits summaries and bodies when diagnostic mode is enabled.
+The output stays single-line safe for terminal use, so control characters are stripped:
 
 ```sh
 UNIXNOTIS_DIAGNOSTIC=1 noticenterctl list-active --full

@@ -95,7 +95,13 @@ Defaults:
 ### [history]
 - `max_entries`: history capacity.
 - `max_active`: active list capacity.
+  Runtime clamps this to `12` so the panel and popup stack stay bounded under bursts.
 - `transient_to_history`: includes transient notifications in history.
+
+Defaults:
+- `max_entries = 200`
+- `max_active = 12`
+- `transient_to_history = false`
 
 ### [media]
 - `enabled`, `include_browsers`.

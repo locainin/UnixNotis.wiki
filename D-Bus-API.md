@@ -1,12 +1,15 @@
 # D-Bus API
 
-This document describes the stable D-Bus surface for UnixNotis. The daemon exposes two
+This document describes the D-Bus surface for UnixNotis. The daemon exposes two
 interfaces on the user session bus: the Freedesktop.org notification interface and the
 UnixNotis control plane.
 
 ## Stability policy
 
-- Additive changes (new methods, fields, signals) are non-breaking.
+- `org.freedesktop.Notifications` is the public compatibility surface.
+- `com.unixnotis.Control` is a privileged control plane intended for bundled UnixNotis
+  clients such as `noticenterctl`, `unixnotis-center`, and `unixnotis-popups`.
+- Additive changes (new methods, fields, signals) are non-breaking for bundled clients.
 - Removing or changing existing methods, fields, or semantics is a breaking change.
 
 ## org.freedesktop.Notifications
@@ -29,6 +32,10 @@ busctl --user introspect org.freedesktop.Notifications /org/freedesktop/Notifica
 - **Bus name:** `com.unixnotis.Control`
 - **Object path:** `/com/unixnotis/Control`
 - **Interface:** `com.unixnotis.Control`
+
+Only trusted UnixNotis binaries owned by the current desktop user are allowed to call
+control methods. Third-party automation should shell out to `noticenterctl` instead of
+calling this interface directly.
 
 ### State
 
@@ -103,6 +110,7 @@ Writes are atomic (temp + rename) and best-effort durable across power loss.
 
 ### Client guidance
 
+- Treat this interface as privileged and implementation-coupled.
 - Subscribe to control signals before issuing `GetState`/`ListActive`/`ListHistory` so
   match rules are installed early and events are buffered during the seed round.
 
@@ -111,4 +119,3 @@ Writes are atomic (temp + rename) and best-effort durable across power loss.
 ```sh
 busctl --user introspect com.unixnotis.Control /com/unixnotis/Control
 ```
-

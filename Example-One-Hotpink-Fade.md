@@ -53,7 +53,7 @@ left = 10
 
 [history]
 max_entries = 200
-max_active = 500
+max_active = 12
 transient_to_history = false
 
 [media]
