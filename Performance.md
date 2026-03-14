@@ -28,6 +28,16 @@ enabled = false
 Media metadata retries are bounded per player, so delayed metadata updates should not
 accumulate unbounded background retry tasks under bursty player signals.
 
+Remote browser artwork is disabled by default. Turning on:
+
+```toml
+[media]
+remote_art_policy = "browsers_too"
+```
+
+allows browser media sessions to fetch remote `https` artwork too, which improves visuals
+but increases network activity and trust in webpage-controlled metadata.
+
 ## Increase refresh intervals
 
 For lightweight dashboards, increase refresh intervals:

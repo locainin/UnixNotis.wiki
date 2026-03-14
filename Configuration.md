@@ -108,11 +108,28 @@ Defaults:
 - `browser_tokens`: case-insensitive tokens used to classify browser players.
 - `title_char_limit`: marquee starts after this length.
 - `allowlist` / `denylist`: case-insensitive substrings for player identities.
+- `remote_art_policy`: controls which players may fetch remote album art.
+  - `disabled`: never fetch remote art
+  - `native_only`: allow remote `https` art only for non-browser players
+  - `browsers_too`: also allow browser media sessions to fetch remote `https` art
 
 Defaults:
 - `browser_tokens` includes common desktop browsers (Firefox, Chromium, Chrome, Brave, Vivaldi,
   Edge, Opera, Epiphany, Midori, Zen, Librewolf, Waterfox, Floorp).
 - `title_char_limit = 32`.
+- `remote_art_policy = "native_only"`.
+
+Notes:
+- Local file artwork from native players such as `mpv` and `smplayer` is still allowed.
+- Remote art is limited to validated `https` URLs and bounded fetch sizes.
+- Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
+
+Enable browser remote art only when that tradeoff is acceptable:
+
+```toml
+[media]
+remote_art_policy = "browsers_too"
+```
 
 ### [sound]
 - `enabled`.
