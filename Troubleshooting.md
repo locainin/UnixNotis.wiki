@@ -10,6 +10,9 @@
 ## Panel looks too large on laptop screens
 
 - `panel.width` is now treated as a requested width and may be capped by monitor size at runtime.
+- Very small widths can also hit the panel runtime floor. `noticenterctl css-check` now warns
+  when `[panel].width` is below that floor because the center clamps it and the result can look
+  like CSS or config edits were ignored.
 - For tighter layouts, reduce `[panel].width` and adjust `[panel.margin]`.
 - For side anchors, `respect_work_area = true` keeps the panel from overlapping reserved bars.
 

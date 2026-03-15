@@ -10,6 +10,8 @@ Locations:
 
 If the file is missing, built-in defaults are used. Unknown keys are ignored and logged.
 Runtime sanitization clamps out-of-range values to safe limits.
+Some layout values are also clamped at runtime. For example, the panel keeps a minimum
+usable width even if `config.toml` asks for something smaller.
 
 ## Reload behavior
 

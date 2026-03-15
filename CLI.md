@@ -74,6 +74,10 @@ skipping backup directories, and reports CSS parse errors plus override warnings
 (duplicate selectors/properties, including inside `@media`, `@supports`, `@layer`, `@container`,
 and `@document` blocks).
 
+It also warns when `config.toml` asks for a panel width below the runtime floor.
+In that case the center clamps the width at runtime, so the panel can look wider
+than the config or CSS edits suggest.
+
 ```sh
 noticenterctl css-check
 ```
