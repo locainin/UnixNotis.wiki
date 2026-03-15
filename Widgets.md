@@ -20,6 +20,29 @@ command is missing or fails, the widget falls back to polling.
 4. Stats (`[[widgets.stats]]`)
 5. Cards (`[[widgets.cards]]`)
 
+## Layout behavior
+
+Widgets use fixed layouts in the panel:
+- Toggles render in 4 columns
+- Stats render in 2 columns
+- Cards render in 2 columns
+- The media row combines nav buttons, artwork, text, and controls into one horizontal width budget
+
+This matters for width tuning:
+- `panel.width` is only a requested width
+- A row with large `min-width`, padding, margins, or long non-wrapping text can force the live
+  panel wider than the requested width
+- When a panel looks too wide, the width driver is often the toggle row or a 2-column card/stat
+  row rather than the panel shell itself
+- `noticenterctl css-check` now warns when toggle/stat/card/media sizing looks likely to overrun
+  the requested panel width
+
+For tighter themes, reduce horizontal sizing in `widgets.css` first:
+- toggle/card/stat `min-width`
+- left/right padding
+- left/right margins
+- long labels that do not wrap
+
 ## Default widgets and backends
 
 Default slider backends:

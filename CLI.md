@@ -69,14 +69,29 @@ noticenterctl list-inhibitors
 
 ## CSS validation
 
-`css-check` scans `$XDG_CONFIG_HOME/unixnotis` (or `$HOME/.config/unixnotis` when XDG is unset),
-skipping backup directories, and reports CSS parse errors plus override warnings
-(duplicate selectors/properties, including inside `@media`, `@supports`, `@layer`, `@container`,
-and `@document` blocks).
+`css-check` follows the active theme files from `config.toml`:
+- `[theme].base_css`
+- `[theme].panel_css`
+- `[theme].popup_css`
+- `[theme].widgets_css`
 
-It also warns when `config.toml` asks for a panel width below the runtime floor.
-In that case the center clamps the width at runtime, so the panel can look wider
-than the config or CSS edits suggest.
+It prints the resolved active file list first, then validates those files the same way the live UI
+loads them. Relative theme paths resolve from `$XDG_CONFIG_HOME/unixnotis` (or
+`$HOME/.config/unixnotis` when XDG is unset), but absolute paths and non-`.css` file names are
+also allowed and are checked too.
+
+Checks include:
+- GTK parse errors
+- duplicate selectors and duplicate properties, including nested `@media`, `@supports`, `@layer`,
+  `@container`, and `@document` blocks
+- web-style layout values in GTK size properties such as `%`, `calc()`, and `var()`
+- missing theme target files
+- multiple theme slots that resolve to the same file
+- extra `.css` files under the config tree that are not referenced by `config.toml`
+- panel runtime floor warnings
+- width-pressure warnings for toggle grids, stat grids, card grids, and media rows
+
+This means `css-check` is now useful for both theme syntax mistakes and config/path mistakes.
 
 ```sh
 noticenterctl css-check

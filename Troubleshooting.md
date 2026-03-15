@@ -13,8 +13,31 @@
 - Very small widths can also hit the panel runtime floor. `noticenterctl css-check` now warns
   when `[panel].width` is below that floor because the center clamps it and the result can look
   like CSS or config edits were ignored.
+- `panel.width` also does not override GTK natural width. If widgets need more horizontal space,
+  the live panel can stay wider than the requested width.
+- The most common width drivers are:
+  - 4-column toggle rows
+  - 2-column stat rows
+  - 2-column card rows
+  - the media row when nav buttons, art, text, and controls no longer fit
+  - theme rules with large `min-width`, padding, or margins
+- If lowering `panel.width` appears to do nothing, inspect widget CSS before assuming config reload
+  is broken.
 - For tighter layouts, reduce `[panel].width` and adjust `[panel.margin]`.
+- For tighter widget-driven layouts, reduce horizontal sizing in `widgets.css` and then retest
+  `panel.width`.
 - For side anchors, `respect_work_area = true` keeps the panel from overlapping reserved bars.
+
+## Theme edits do not seem to apply
+
+- Run `noticenterctl css-check` and read the `css info: active theme files:` line first.
+- The live UI follows the active paths from `[theme].base_css`, `[theme].panel_css`,
+  `[theme].popup_css`, and `[theme].widgets_css`.
+- Extra `.css` files under the config tree that are not referenced by `config.toml` are now
+  reported as skipped.
+- Missing theme targets and multiple theme slots pointing at the same file are also reported.
+- Absolute paths and non-`.css` file names are allowed, but they make it easier to edit the wrong
+  file by accident.
 
 ## Popups missing or delayed
 
@@ -28,7 +51,8 @@
 - Confirm notification image hints contain valid paths.
 - Popup file-backed icons are normalized to the popup icon target size; oversized source files should no longer render giant icons.
 - Validate CSS changes with `noticenterctl css-check` if custom themes are used; warnings often
-  indicate intentional overrides but are useful to catch accidental duplicates.
+  indicate intentional overrides but are useful to catch accidental duplicates, theme path mistakes,
+  and GTK-incompatible layout values.
 
 ## Widgets not updating
 

@@ -69,6 +69,8 @@ See `Widgets` for the full schema and default command backends.
 - `anchor`: `top-right`, `top-left`, `bottom-right`, `bottom-left`, `top`, `bottom`, `left`, `right`.
 - `width`: requested width in logical pixels.
   On smaller displays, runtime caps this to a monitor-aware maximum so the panel remains usable.
+  This is not a hard ceiling. GTK may keep the live panel wider when child widgets need more
+  horizontal space than the requested width.
 - `height`: 0 uses compositor-driven height.
   For side anchors (`left`/`right`), height uses monitor/work-area bounds with a dynamic bottom gap.
 - `keyboard_interactivity`: `none`, `on-demand`, `exclusive`.
@@ -80,6 +82,17 @@ See `Widgets` for the full schema and default command backends.
 - `empty_offset_top`: top offset when widgets are visible. When no widgets are visible,
   the empty state is centered in the list area.
 - `[panel.margin]`: margins in logical pixels.
+
+Width behavior notes:
+- A smaller `panel.width` request does not force the panel narrower than its current natural width
+  if widget content still needs more room
+- Fixed-column widget layouts are the most common cause: toggles render in 4 columns and
+  stats/cards render in 2 columns
+- Theme CSS can also widen the live panel when controls use large `min-width`, padding, margins,
+  or other horizontal sizing
+- `noticenterctl css-check` now warns when toggle/stat/card/media sizing looks likely to exceed the
+  requested panel width
+- If a width change appears ignored, inspect widget CSS before assuming config reload is broken
 
 Defaults:
 - `empty_text = "NO NOTIFICATIONS"`
@@ -143,10 +156,22 @@ remote_art_policy = "browsers_too"
 Theme CSS file names resolve relative to the config directory. Alpha values are clamped to
 `0.0..=1.0` and dimensions are clamped to safe ranges.
 
+- `base_css`, `panel_css`, `popup_css`, `widgets_css`: theme file paths loaded by the live UI
+  Relative paths resolve from the config directory. Absolute paths are also allowed
+- Active theme files do not have to end in `.css`, but using the standard names keeps output and
+  troubleshooting easier to follow
 - `border_width`: card/control border thickness.
 - `card_radius`: card corner radius.
 - `surface_alpha`, `surface_strong_alpha`, `card_alpha`.
 - `shadow_soft_alpha`, `shadow_strong_alpha`.
+
+Theme path notes:
+- `noticenterctl css-check` follows the active theme paths from `config.toml` instead of blindly
+  scanning every `.css` file under the config tree
+- It warns when a configured theme target is missing
+- It warns when multiple theme slots resolve to the same file
+- It prints the active resolved theme file list before validation so it is clear which files were
+  actually checked
 
 ### [widgets]
 - `refresh_interval_ms`: base refresh interval for widget polling.
