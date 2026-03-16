@@ -74,6 +74,7 @@ noticenterctl list-inhibitors
 - `[theme].panel_css`
 - `[theme].popup_css`
 - `[theme].widgets_css`
+- `[theme].media_css`
 
 It prints the resolved active file list first, then validates those files the same way the live UI
 loads them. Relative theme paths resolve from `$XDG_CONFIG_HOME/unixnotis` (or
@@ -90,6 +91,8 @@ Checks include:
 - extra `.css` files under the config tree that are not referenced by `config.toml`
 - panel runtime floor warnings
 - width-pressure warnings for toggle grids, stat grids, card grids, and media rows
+- complex tracked UnixNotis selectors that carry width or padding rules the geometry model cannot
+  fully map
 
 This means `css-check` is now useful for both theme syntax mistakes and config/path mistakes.
 

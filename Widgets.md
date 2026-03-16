@@ -26,7 +26,7 @@ Widgets use fixed layouts in the panel:
 - Toggles render in 4 columns
 - Stats render in 2 columns
 - Cards render in 2 columns
-- The media row combines nav buttons, artwork, text, and controls into one horizontal width budget
+- The media widget uses one of four structural presets with different width budgets
 
 This matters for width tuning:
 - `panel.width` is only a requested width
@@ -42,6 +42,47 @@ For tighter themes, reduce horizontal sizing in `widgets.css` first:
 - left/right padding
 - left/right margins
 - long labels that do not wrap
+
+## Media layouts
+
+The media widget is configured under `[media]` and themed through `[theme].media_css`.
+
+```toml
+[media]
+layout = "showcase" # carousel | inline | stacked | showcase
+show_source = true
+show_position = true
+title_char_limit = 32
+
+[theme]
+media_css = "media.css"
+```
+
+Layout presets:
+- `carousel`: keeps the older structure with player nav buttons outside the card
+- `inline`: folds player nav into the card so the whole transport model lives in one shell
+- `stacked`: keeps art and metadata above a lower control strip
+- `showcase`: uses a wider card with a dedicated action rail on the right
+
+Metadata notes:
+- `show_source` controls the source badge row above the title
+- `show_position` controls the `1/N` player counter
+- The `1/N` counter is only rendered when more than one active player exists
+
+Theme notes:
+- `media.css` is loaded above `widgets.css`, so media-specific ricing can stay isolated
+- `noticenterctl css-check` validates `media.css` as an active theme file when `[theme].media_css`
+  points to it
+
+Useful selectors in `media.css`:
+- `.unixnotis-media-card`
+- `.unixnotis-media-card-carousel`, `.unixnotis-media-card-inline`,
+  `.unixnotis-media-card-stacked`, `.unixnotis-media-card-showcase`
+- `.unixnotis-media-main`
+- `.unixnotis-media-meta`
+- `.unixnotis-media-control-strip`
+- `.unixnotis-media-action-rail`
+- `.unixnotis-media-position`
 
 ## Default widgets and backends
 
@@ -120,6 +161,8 @@ watch_cmd = "dbus-monitor --system type=signal,sender=org.bluez"
 Notes:
 - `kind` (or `id`) applies runtime defaults and is the stable backend identifier.
 - `watch_cmd` is optional and may be disabled at runtime if unavailable.
+- `[widgets].toggle_tooltips = true` enables GTK hover tooltips for toggle buttons.
+  The default is `false` so compact themes do not get extra hover popups unless requested.
 
 ### Per-toggle CSS classes
 

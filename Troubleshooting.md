@@ -32,12 +32,20 @@
 
 - Run `noticenterctl css-check` and read the `css info: active theme files:` line first.
 - The live UI follows the active paths from `[theme].base_css`, `[theme].panel_css`,
-  `[theme].popup_css`, and `[theme].widgets_css`.
+  `[theme].popup_css`, `[theme].widgets_css`, and `[theme].media_css`.
 - Extra `.css` files under the config tree that are not referenced by `config.toml` are now
   reported as skipped.
 - Missing theme targets and multiple theme slots pointing at the same file are also reported.
 - Absolute paths and non-`.css` file names are allowed, but they make it easier to edit the wrong
   file by accident.
+
+## Media card does not show the expected labels
+
+- `[media].show_source` controls the source badge row above the title.
+- `[media].show_position` controls the player counter pill.
+- The player counter only appears when more than one active player exists.
+- Media-specific ricing belongs in `[theme].media_css`; editing only `widgets.css` can miss the
+  active media layer.
 
 ## Popups missing or delayed
 

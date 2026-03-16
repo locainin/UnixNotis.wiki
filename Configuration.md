@@ -44,6 +44,7 @@ base_css = "base.css"
 popup_css = "popup.css"
 panel_css = "panel.css"
 widgets_css = "widgets.css"
+media_css = "media.css"
 ```
 
 ## Defaults snapshot (widgets)
@@ -120,8 +121,15 @@ Defaults:
 
 ### [media]
 - `enabled`, `include_browsers`.
+- `layout`: structural media card preset.
+  - `carousel`: nav buttons outside the card
+  - `inline`: nav buttons folded into the card
+  - `stacked`: vertical card with a lower control strip
+  - `showcase`: wide card with a dedicated action rail
 - `browser_tokens`: case-insensitive tokens used to classify browser players.
 - `title_char_limit`: marquee starts after this length.
+- `show_source`: show the source badge row above the title.
+- `show_position`: show the `1/N` player counter when more than one player is active.
 - `allowlist` / `denylist`: case-insensitive substrings for player identities.
 - `remote_art_policy`: controls which players may fetch remote album art.
   - `disabled`: never fetch remote art
@@ -131,13 +139,20 @@ Defaults:
 Defaults:
 - `browser_tokens` includes common desktop browsers (Firefox, Chromium, Chrome, Brave, Vivaldi,
   Edge, Opera, Epiphany, Midori, Zen, Librewolf, Waterfox, Floorp).
+- `layout = "carousel"`.
 - `title_char_limit = 32`.
+- `show_source = true`.
+- `show_position = true`.
 - `remote_art_policy = "native_only"`.
 
 Notes:
+- Layout presets change the real GTK shell, not just the CSS classes. `showcase` and `stacked`
+  can use panel width very differently from `carousel`.
 - Local file artwork from native players such as `mpv` and `smplayer` is still allowed.
 - Remote art is limited to validated `https` URLs and bounded fetch sizes.
 - Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
+- The player counter only appears when `show_position = true` and there is more than one active
+  player to cycle through.
 
 Enable browser remote art only when that tradeoff is acceptable:
 
@@ -157,6 +172,7 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
 `0.0..=1.0` and dimensions are clamped to safe ranges.
 
 - `base_css`, `panel_css`, `popup_css`, `widgets_css`: theme file paths loaded by the live UI
+- `media_css`: media-widget-only theme layer loaded above `widgets.css`
   Relative paths resolve from the config directory. Absolute paths are also allowed
 - Active theme files do not have to end in `.css`, but using the standard names keeps output and
   troubleshooting easier to follow
@@ -168,12 +184,14 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
 Theme path notes:
 - `noticenterctl css-check` follows the active theme paths from `config.toml` instead of blindly
   scanning every `.css` file under the config tree
+- The active path list now includes `[theme].media_css`
 - It warns when a configured theme target is missing
 - It warns when multiple theme slots resolve to the same file
 - It prints the active resolved theme file list before validation so it is clear which files were
   actually checked
 
 ### [widgets]
+- `toggle_tooltips`: enables GTK hover tooltips for toggle buttons. Default: `false`.
 - `refresh_interval_ms`: base refresh interval for widget polling.
 - `refresh_interval_slow_ms`: slower interval used during stable periods.
 - `[[widgets.stats]].plugin`: optional external plugin for stat values.
