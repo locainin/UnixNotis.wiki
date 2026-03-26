@@ -31,11 +31,16 @@
 
 ## Panel height keeps changing
 
-- If `[panel].height = 0`, the panel now measures its automatic height once on open and then keeps
-  that height stable for the rest of the session.
-- A config reload reapplies panel geometry and captures a fresh automatic height the next time the
-  panel settles.
-- If a truly fixed height is needed up front, set `[panel].height` to an explicit pixel value.
+- `[panel].height` is now a percentage of usable monitor height, not a pixel value.
+- Small values such as `1`, `5`, or `20` mean `1%`, `5%`, or `20%` of usable height.
+- Visible widgets, media, and the panel header still keep a minimum natural height.
+- That means small percentage values can look almost identical until the requested height grows
+  past the current content floor.
+- If the panel looks correct after collapsing widgets, the widget stack is setting that floor.
+- Widget `min_height` values and theme CSS padding are the first things to check.
+- If a truly exact pixel height is needed, use `[panel].height_override`.
+- `height_override` takes priority over `height` whenever it is set.
+- `height_override` is still bounded by the visible content minimum. It does not clip controls.
 
 ## Theme edits do not seem to apply
 

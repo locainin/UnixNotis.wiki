@@ -36,7 +36,12 @@ left = 12
 # Layout tuned for a compact, polished panel footprint.
 anchor = "right"
 width = 380
-height = 0
+# Vertical size as a percent of usable monitor height after margins
+# and reserved work area
+height = 84
+
+# Exact pixel height override for advanced users
+# height_override = 1487
 keyboard_interactivity = "on-demand"
 empty_text = "NO NOTIFICATIONS"
 empty_offset_top = 120

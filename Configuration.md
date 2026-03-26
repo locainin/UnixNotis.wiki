@@ -32,6 +32,12 @@ mode = "no_popups"
 [panel]
 anchor = "right"
 width = 420
+# Vertical size as a percent of usable monitor height after margins
+# and reserved work area
+height = 84
+
+# Exact pixel height override for advanced users
+# height_override = 1487
 empty_text = "NO NOTIFICATIONS"
 empty_offset_top = 120
 
@@ -72,10 +78,15 @@ See `Widgets` for the full schema and default command backends.
   On smaller displays, runtime caps this to a monitor-aware maximum so the panel remains usable.
   This is not a hard ceiling. GTK may keep the live panel wider when child widgets need more
   horizontal space than the requested width.
-- `height`: `0` captures the first settled automatic height when the panel opens and then keeps
-  that height stable until panel config is reapplied.
-  For side anchors (`left`/`right`), the automatic height still starts from monitor/work-area
-  bounds with a dynamic bottom gap before it is locked in.
+- `height`: vertical size as a percent of usable monitor height.
+  The usable area starts from monitor height and subtracts panel margins and Hyprland reserved
+  work area when `respect_work_area = true`.
+  This is a target height, not a forced clip height. Visible header, media, and widget sections
+  still keep their natural minimum size, so very small percentages can look identical until the
+  requested height grows past that content floor.
+- `height_override`: optional exact pixel height for advanced layouts.
+  When this is set, `height` is ignored.
+  This still does not force the panel smaller than the visible content minimum.
 - `keyboard_interactivity`: `none`, `on-demand`, `exclusive`.
 - `output`: optional Wayland output name.
 - `close_on_blur`: hide when the panel loses focus.
@@ -102,6 +113,17 @@ Width behavior notes:
 Defaults:
 - `empty_text = "NO NOTIFICATIONS"`
 - `empty_offset_top = 120`
+- `height = 84`
+
+Height behavior notes:
+- The header row always reserves space for the title and action buttons
+- Visible widgets and media also reserve their own natural height and any configured `min_height`
+- Because of that, low `height` values such as `1` through `20` can appear almost the same on a
+  widget-heavy panel
+- Hiding widgets lowers that floor, which is why the same `height` can look much smaller when the
+  widget stack is collapsed
+- If the panel still looks taller than expected, check widget `min_height` values and theme CSS
+  padding before assuming the percentage math is wrong
 
 ### [popups]
 - `anchor`, `width`, `spacing`, `max_visible`.

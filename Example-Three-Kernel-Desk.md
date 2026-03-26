@@ -36,7 +36,12 @@ left = 14
 [panel]
 anchor = "right"
 width = 420
-height = 0
+# Vertical size as a percent of usable monitor height after margins
+# and reserved work area
+height = 84
+
+# Exact pixel height override for advanced users
+# height_override = 1487
 keyboard_interactivity = "on-demand"
 empty_text = "0x0000 EVENT QUEUE EMPTY"
 empty_offset_top = 98
