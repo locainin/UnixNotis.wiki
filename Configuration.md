@@ -72,8 +72,10 @@ See `Widgets` for the full schema and default command backends.
   On smaller displays, runtime caps this to a monitor-aware maximum so the panel remains usable.
   This is not a hard ceiling. GTK may keep the live panel wider when child widgets need more
   horizontal space than the requested width.
-- `height`: 0 uses compositor-driven height.
-  For side anchors (`left`/`right`), height uses monitor/work-area bounds with a dynamic bottom gap.
+- `height`: `0` captures the first settled automatic height when the panel opens and then keeps
+  that height stable until panel config is reapplied.
+  For side anchors (`left`/`right`), the automatic height still starts from monitor/work-area
+  bounds with a dynamic bottom gap before it is locked in.
 - `keyboard_interactivity`: `none`, `on-demand`, `exclusive`.
 - `output`: optional Wayland output name.
 - `close_on_blur`: hide when the panel loses focus.
@@ -89,6 +91,8 @@ Width behavior notes:
   if widget content still needs more room
 - Fixed-column widget layouts are the most common cause: toggles render in 4 columns and
   stats/cards render in 2 columns
+- The media row now clamps itself to the panel body width, so it is less likely than before to
+  become the main width driver unless theme CSS adds aggressive sizing
 - Theme CSS can also widen the live panel when controls use large `min-width`, padding, margins,
   or other horizontal sizing
 - `noticenterctl css-check` now warns when toggle/stat/card/media sizing looks likely to exceed the

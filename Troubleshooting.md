@@ -19,14 +19,23 @@
   - 4-column toggle rows
   - 2-column stat rows
   - 2-column card rows
-  - the media row when nav buttons, art, text, and controls no longer fit
   - theme rules with large `min-width`, padding, or margins
+- The media row is now clamped to the panel body width, so if width still looks wrong after a
+  reload, check toggle/stat/card sizing and theme CSS first.
 - If lowering `panel.width` appears to do nothing, inspect widget CSS before assuming config reload
   is broken.
 - For tighter layouts, reduce `[panel].width` and adjust `[panel.margin]`.
 - For tighter widget-driven layouts, reduce horizontal sizing in `widgets.css` and then retest
   `panel.width`.
 - For side anchors, `respect_work_area = true` keeps the panel from overlapping reserved bars.
+
+## Panel height keeps changing
+
+- If `[panel].height = 0`, the panel now measures its automatic height once on open and then keeps
+  that height stable for the rest of the session.
+- A config reload reapplies panel geometry and captures a fresh automatic height the next time the
+  panel settles.
+- If a truly fixed height is needed up front, set `[panel].height` to an explicit pixel value.
 
 ## Theme edits do not seem to apply
 

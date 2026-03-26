@@ -34,6 +34,8 @@ This matters for width tuning:
   panel wider than the requested width
 - When a panel looks too wide, the width driver is often the toggle row or a 2-column card/stat
   row rather than the panel shell itself
+- The media row now clamps itself to the panel body width, so media is less likely than before to
+  be the first place to look unless media-specific CSS adds large sizing rules
 - `noticenterctl css-check` now warns when toggle/stat/card/media sizing looks likely to overrun
   the requested panel width
 
