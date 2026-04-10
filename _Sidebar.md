@@ -19,3 +19,4 @@
 - [Example One (Hotpink fade)](Example-One-Hotpink-Fade)
 - [Example Two (Retro Industrial)](Example-Two-Retro-Industrial)
 - [Example Three (Kernel Desk)](Example-Three-Kernel-Desk)
+- [Example Four (Anime Styled)](Example-Four-Anime-Styled)
