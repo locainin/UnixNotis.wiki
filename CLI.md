@@ -2,6 +2,11 @@
 
 `noticenterctl` talks to the UnixNotis control plane over D-Bus.
 
+Two command families are local-only and do not depend on D-Bus:
+
+- `css-check`
+- `preset ...`
+
 ## Common usage
 
 ```sh
@@ -36,6 +41,9 @@ cargo run --release -p noticenterctl -- open-panel
 - `uninhibit <id>`
 - `list-inhibitors`
 - `css-check`
+- `preset export <name.unixnotis> [--except <path> ...] [--force]`
+- `preset inspect <name.unixnotis>`
+- `preset import <name.unixnotis> [--except <path> ...] [--dry-run]`
 
 ## Debug logging
 
@@ -100,6 +108,60 @@ This means `css-check` is now useful for both theme syntax mistakes and config/p
 noticenterctl css-check
 ```
 
+## Preset bundles
+
+UnixNotis can export, inspect, and import a full setup as a single
+`.unixnotis` bundle file.
+
+Export the current setup:
+
+```sh
+noticenterctl preset export name.unixnotis
+```
+
+Inspect a bundle before importing:
+
+```sh
+noticenterctl preset inspect name.unixnotis
+```
+
+Preview an import without writing files:
+
+```sh
+noticenterctl preset import name.unixnotis --dry-run
+```
+
+Import for real:
+
+```sh
+noticenterctl preset import name.unixnotis
+```
+
+Keep a local file during import:
+
+```sh
+noticenterctl preset import name.unixnotis --except widgets.css
+```
+
+Skip files during export:
+
+```sh
+noticenterctl preset export name.unixnotis \
+  --except installer.toml \
+  --except assets/preview.png
+```
+
+Preset commands also do extra validation:
+
+- export blocks outside theme paths and outside explicit command paths
+- export can rewrite host-specific command paths in the bundled `config.toml`
+- import blocks path traversal and config-root escapes
+- import creates backups for overwritten files
+- import runs `css-check` after a real import
+
+For a full workflow guide, see `Presets`.
+
 ## Related
 
 - D-Bus API reference: `D-Bus-API`
+- Preset workflow guide: `Presets`

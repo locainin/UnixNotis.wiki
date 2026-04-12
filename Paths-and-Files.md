@@ -13,6 +13,17 @@ This page summarizes the paths UnixNotis uses at runtime.
 - `$XDG_CONFIG_HOME/unixnotis/panel.css` (fallback: `$HOME/.config/unixnotis/panel.css`)
 - `$XDG_CONFIG_HOME/unixnotis/popup.css` (fallback: `$HOME/.config/unixnotis/popup.css`)
 - `$XDG_CONFIG_HOME/unixnotis/widgets.css` (fallback: `$HOME/.config/unixnotis/widgets.css`)
+- `$XDG_CONFIG_HOME/unixnotis/media.css` (fallback: `$HOME/.config/unixnotis/media.css`)
+
+## Shareable presets
+
+- Preset bundles are user-created `.unixnotis` files
+- They can be stored anywhere, not only under the config root
+- Typical usage:
+  - `noticenterctl preset export my-theme.unixnotis`
+  - `noticenterctl preset inspect my-theme.unixnotis`
+  - `noticenterctl preset import my-theme.unixnotis`
+- `preset import` may create dated `Backup-*` directories under the config root when local files are overwritten
 
 ## Installer settings
 

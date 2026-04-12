@@ -11,12 +11,14 @@ panel, and toast popups. This wiki mirrors the layout used by Waybar’s documen
 - [Configuration](Configuration)
 - [Styling](Styling)
 - [Paths and Files](Paths-and-Files)
+- [Presets](Presets)
 
 ## Seeking help?
 
 - [Troubleshooting](Troubleshooting)
 - [Performance](Performance)
 - [CLI](CLI)
+- [Presets](Presets)
 - [D-Bus API](D-Bus-API)
 
 ## Looking to contribute?
@@ -30,4 +32,3 @@ UnixNotis widgets are configured in `config.toml` and rendered in the panel.
 - [Widgets](Widgets)
 - [Rules](Rules)
 - [Examples](Examples)
-

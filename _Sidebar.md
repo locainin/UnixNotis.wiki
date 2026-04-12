@@ -8,6 +8,7 @@
 - [Rules](Rules)
 - [D-Bus API](D-Bus-API)
 - [CLI](CLI)
+- [Presets](Presets)
 - [Troubleshooting](Troubleshooting)
 - [Development](Development)
 - [Performance](Performance)

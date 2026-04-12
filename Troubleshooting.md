@@ -53,6 +53,33 @@
 - Absolute paths and non-`.css` file names are allowed, but they make it easier to edit the wrong
   file by accident.
 
+## Shared preset import fails
+
+- Run `noticenterctl preset inspect <bundle.unixnotis>` first.
+- Then run `noticenterctl preset import <bundle.unixnotis> --dry-run` to view the write plan.
+- If import is blocked, read the path in the error carefully. Import now rejects:
+  - theme paths outside the UnixNotis config root
+  - explicit command paths outside the UnixNotis config root
+  - archive path traversal
+  - symlink escape paths
+- If import warns about outside CSS asset references, decide whether the shared theme is meant to
+  depend on files outside the UnixNotis config root before continuing.
+- Real imports run `noticenterctl css-check` afterwards, so a successful import can still end with
+  a CSS validation failure if the shared theme itself is broken.
+
+## Shared preset export fails
+
+- Confirm `config.toml` exists under the UnixNotis config root.
+- If export warns about host-specific command paths, let `noticenterctl` rewrite them in the
+  bundled `config.toml` unless the preset is intentionally machine-local.
+- If export warns about outside CSS asset references, check whether the theme depends on images
+  outside `$XDG_CONFIG_HOME/unixnotis`.
+- `--except` paths are relative to the UnixNotis config root. Good examples:
+  - `installer.toml`
+  - `widgets.css`
+  - `assets/bg.png`
+- `config.toml` cannot be excluded because the bundle would not be importable.
+
 ## Media card does not show the expected labels
 
 - `[media].show_source` controls the source badge row above the title.
