@@ -113,7 +113,8 @@ Checks include:
 - GTK parse errors
 - duplicate selectors and duplicate properties, including nested `@media`, `@supports`, `@layer`,
   `@container`, and `@document` blocks
-- web-style layout values in GTK size properties such as `%`, `calc()`, and `var()`
+- unsupported or risky GTK size expressions, especially percentage-based layout values and
+  size rules the geometry model cannot safely resolve
 - missing theme target files
 - multiple theme slots that resolve to the same file
 - extra `.css` files under the config tree that are not referenced by `config.toml`
@@ -123,6 +124,8 @@ Checks include:
   fully map
 
 This means `css-check` is now useful for both theme syntax mistakes and config/path mistakes.
+It also means newer GTK CSS is practical to use without fighting the checker when the syntax
+is valid for the active runtime.
 
 ```sh
 noticenterctl css-check

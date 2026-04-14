@@ -207,6 +207,14 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
 - `surface_alpha`, `surface_strong_alpha`, `card_alpha`.
 - `shadow_soft_alpha`, `shadow_strong_alpha`.
 
+Theme behavior notes:
+- existing themes still work through the legacy GTK color path
+- newer GTK runtimes can also use additive `--unixnotis-*` custom properties
+- those runtime values now stay aligned with the `[theme]` config knobs instead of forcing
+  theme authors to duplicate the same numbers by hand
+- shared hook classes are now available on panel cards, popup cards, and media cards for
+  more targeted styling
+
 Theme path notes:
 - `noticenterctl css-check` follows the active theme paths from `config.toml` instead of blindly
   scanning every `.css` file under the config tree
@@ -215,6 +223,8 @@ Theme path notes:
 - It warns when multiple theme slots resolve to the same file
 - It prints the active resolved theme file list before validation so it is clear which files were
   actually checked
+- It now accepts valid modern GTK CSS such as supported `var(...)` and `calc(...)` usage
+  instead of treating them like blanket bad input
 
 ### [widgets]
 - `toggle_tooltips`: enables GTK hover tooltips for toggle buttons. Default: `false`.

@@ -3,6 +3,15 @@
 UnixNotis uses GTK4 CSS. Theme files live in the config directory and are hot-reloaded
 when edited.
 
+The important part is that the theme path is now additive:
+
+- old themes still work through the legacy GTK color path
+- newer GTK setups can also use modern custom properties and `var(...)`
+- `css-check` understands that newer path instead of treating it like blanket bad input
+
+This means theme authors can keep writing safe legacy CSS, or opt into newer GTK CSS
+features for cleaner and more reusable theme files.
+
 ## CSS files
 
 Theme files are stored under `$XDG_CONFIG_HOME/unixnotis`:
@@ -38,6 +47,43 @@ Common tokens:
 - `unixnotis-panel-grad-1/2/3`
 - `unixnotis-notification-bg-1/2`
 
+## Modern GTK CSS support
+
+UnixNotis now supports a newer GTK CSS path on runtimes that can parse it, while keeping
+the old theme path intact for existing configs.
+
+That adds three real benefits:
+
+1. Reusable values
+- Custom properties make it possible to define a size or color once and reuse it across
+  panel cards, popups, toggles, media rows, and custom selectors
+
+2. Cleaner math
+- `calc(...)` can be used for GTK size math when the property accepts it, which makes
+  spacing and sizing easier to tune without hardcoding every number
+
+3. More stable theme targets
+- The UI now exposes more shared hook classes for panel cards, popup cards, and media
+  cards, so themes can react to widget state directly instead of guessing from text or
+  fragile selector chains
+
+The goal is to support more of what newer GTK already supports, without breaking existing themes.
+
+## Legacy path vs modern path
+
+Legacy-safe path:
+- `@define-color`
+- stock class names
+- direct fixed values like `12px`, `16px`, `alpha(...)`
+
+Modern additive path:
+- `:root { --unixnotis-* }`
+- `var(--unixnotis-...)`
+- `calc(...)`
+- newer shared hook classes on panel, popup, and media widgets
+
+Existing configs do not need to change. The modern path is there for themes that want it.
+
 ## Config-driven theme knobs
 
 The `[theme]` section in `config.toml` controls alpha and geometry values applied at
@@ -53,6 +99,63 @@ card_alpha = 0.94
 shadow_soft_alpha = 0.30
 shadow_strong_alpha = 0.55
 ```
+
+Those config values now feed both:
+
+- the legacy color override layer
+- the newer `--unixnotis-*` custom-property layer on supported GTK runtimes
+
+That matters because a single config knob can now drive both old and new theme styles
+without forcing users to rewrite their CSS.
+
+## Shared custom properties
+
+When the GTK runtime supports custom properties, UnixNotis emits shared `--unixnotis-*`
+values that themes can consume directly.
+
+Examples:
+- `--unixnotis-border-width`
+- `--unixnotis-card-radius`
+- `--unixnotis-card-alpha`
+- `--unixnotis-panel-card-padding-y`
+- `--unixnotis-panel-card-padding-x`
+- `--unixnotis-popup-card-padding-y`
+- `--unixnotis-popup-card-padding-x`
+- `--unixnotis-toggle-min-width`
+- `--unixnotis-media-art-size`
+- `--unixnotis-media-row-gap`
+- `--unixnotis-accent-color`
+- `--unixnotis-card-color`
+
+These values are useful because themes no longer have to duplicate the same stock layout
+numbers in many different rules just to stay aligned with the live UI.
+
+## What can be done now that the old path did not support cleanly
+
+Reuse one value in many places:
+
+```css
+:root {
+  --card-gap: 14px;
+}
+
+.unixnotis-panel-card {
+  padding: var(--unixnotis-panel-card-padding-y) var(--unixnotis-panel-card-padding-x);
+  border-radius: var(--unixnotis-card-radius);
+}
+
+.unixnotis-popup-card {
+  padding: calc(var(--unixnotis-popup-card-padding-y) + 2px)
+           var(--unixnotis-popup-card-padding-x);
+}
+
+.unixnotis-media-card {
+  gap: calc(var(--card-gap) - 4px);
+}
+```
+
+Before this update, that style was either unsupported, noisy in `css-check`, or much
+harder to reason about because the checker could not follow those values correctly.
 
 ## Common selectors
 
@@ -84,6 +187,60 @@ Widgets:
 - `.unixnotis-info-card`
 - `.unixnotis-media-card`
 
+## Shared hook classes
+
+UnixNotis now exposes more stable class hooks for real widget state.
+
+Panel card hooks:
+- `.unixnotis-panel-card-has-actions`
+- `.unixnotis-panel-card-no-actions`
+- `.unixnotis-panel-card-has-body`
+- `.unixnotis-panel-card-has-summary`
+
+Popup card hooks:
+- `.unixnotis-popup-card-has-actions`
+- `.unixnotis-popup-card-has-body`
+- `.unixnotis-popup-card-has-icon`
+- `.unixnotis-popup-card-no-icon`
+- `.unixnotis-popup-card-has-summary`
+
+Media card hooks:
+- `.unixnotis-media-card-has-art`
+- `.unixnotis-media-card-no-art`
+- `.unixnotis-media-card-has-artist`
+- `.unixnotis-media-card-empty-artist`
+- `.unixnotis-media-card-playing`
+- `.unixnotis-media-card-paused`
+- `.unixnotis-media-card-stopped`
+- `.unixnotis-media-card-single-player`
+- `.unixnotis-media-card-multi-player`
+
+Shared state hooks:
+- `.active`
+- `.critical`
+- `.empty`
+- `.playing`
+- `.stacked`
+
+These hooks are one of the biggest customization gains in this update. They let themes
+react to real UI state directly.
+
+Example:
+
+```css
+.unixnotis-media-card.unixnotis-media-card-no-art {
+  padding-left: calc(var(--unixnotis-media-card-padding-x) + 6px);
+}
+
+.unixnotis-media-card.unixnotis-media-card-multi-player .unixnotis-media-position {
+  color: var(--unixnotis-accent-color);
+}
+
+.unixnotis-popup-card.unixnotis-popup-card-no-icon {
+  padding-left: calc(var(--unixnotis-popup-card-padding-x) + 8px);
+}
+```
+
 ## Empty state layout
 
 The empty-state text is configurable in two ways:
@@ -108,7 +265,8 @@ Example:
 
 ```css
 .unixnotis-quick-slider {
-  border-radius: 16px;
+  border-radius: var(--unixnotis-card-radius);
+  min-height: calc(var(--unixnotis-toggle-min-width) / 2);
 }
 
 .unixnotis-toggle:checked {
@@ -123,11 +281,40 @@ Example:
   background: alpha(@unixnotis-accent-2, 0.25);
 }
 
+.unixnotis-panel-card.unixnotis-panel-card-has-summary {
+  padding-bottom: calc(var(--unixnotis-panel-card-padding-y) + 2px);
+}
+
+.unixnotis-media-card.unixnotis-media-card-playing {
+  border-color: var(--unixnotis-accent-color);
+}
+
 .unixnotis-stat-value {
   font-weight: 700;
   letter-spacing: 0.03em;
 }
 ```
+
+## How css-check fits into theming now
+
+`noticenterctl css-check` is no longer just a parser wrapper.
+
+It now helps with three different theme-authoring problems:
+
+1. Syntax and parser failures
+- broken GTK CSS
+
+2. Theme wiring problems
+- missing active files
+- duplicate theme slots
+- outside-root theme asset issues
+
+3. Layout pressure
+- rules that are likely to force the panel wider than expected
+- tracked widget sizing that looks unsafe for the configured panel width
+
+It also understands more modern GTK CSS than before. Valid `var(...)` and `calc(...)`
+usage is no longer treated as a blanket warning just because it looks more web-like.
 
 ## Reload behavior
 

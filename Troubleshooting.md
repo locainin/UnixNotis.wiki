@@ -52,6 +52,9 @@
 - Read grouped `errors` and `warnings` by file instead of scanning for single log lines.
 - Lint warnings now include line and column information when the source location is reliable, which
   makes duplicate selectors, duplicate properties, and GTK-incompatible layout values faster to fix.
+- Valid newer GTK CSS such as supported `var(...)` and `calc(...)` usage should now stay quiet, so
+  repeated warnings usually mean a real layout or parser issue instead of the checker lagging behind
+  the runtime.
 - Extra `.css` files under the config tree that are not referenced by `config.toml` are now
   reported in `notes`.
 - Missing theme targets and multiple theme slots pointing at the same file are also reported.
