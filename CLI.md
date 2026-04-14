@@ -84,10 +84,30 @@ noticenterctl list-inhibitors
 - `[theme].widgets_css`
 - `[theme].media_css`
 
-It prints the resolved active file list first, then validates those files the same way the live UI
-loads them. Relative theme paths resolve from `$XDG_CONFIG_HOME/unixnotis` (or
-`$HOME/.config/unixnotis` when XDG is unset), but absolute paths and non-`.css` file names are
-also allowed and are checked too.
+It validates those files the same way the live UI loads them. Relative theme paths resolve from
+`$XDG_CONFIG_HOME/unixnotis` (or `$HOME/.config/unixnotis` when XDG is unset), but absolute paths
+and non-`.css` file names are also allowed and are checked too.
+
+The output is a grouped report instead of a flat log stream. The default order is:
+- `css-check summary`
+- `diagnostic categories`
+- `active theme files`
+- `notes`
+- `errors`
+- `warnings`
+- `css-check result: clean|warnings found|failed`
+
+Warnings and errors are grouped by file. Lint warnings now include line and column information when
+the source location is reliable, which makes duplicate selectors, duplicate properties, and GTK
+layout-value issues easier to track down.
+
+When `stdout` is a real terminal, `css-check` also colors section headers and result lines:
+- errors in red
+- warnings in yellow
+- notes in cyan
+- clean results in green
+
+Pipes, redirected output, `NO_COLOR`, `CLICOLOR=0`, and `TERM=dumb` stay plain text.
 
 Checks include:
 - GTK parse errors
@@ -106,6 +126,33 @@ This means `css-check` is now useful for both theme syntax mistakes and config/p
 
 ```sh
 noticenterctl css-check
+```
+
+Example warning output:
+
+```text
+css-check summary
+  root: $HOME/.config/unixnotis
+  checked: 5 files
+  errors: 0
+  warnings: 3
+
+diagnostic categories
+  lint: 3
+
+active theme files
+  [theme].base_css    -> $HOME/.config/unixnotis/base.css
+  [theme].panel_css   -> $HOME/.config/unixnotis/panel.css
+  [theme].popup_css   -> $HOME/.config/unixnotis/popup.css
+  [theme].widgets_css -> $HOME/.config/unixnotis/widgets.css
+  [theme].media_css   -> $HOME/.config/unixnotis/media.css
+
+warnings
+
+  $HOME/.config/unixnotis/widgets.css (1)
+    [LINT002][lint] line 214, col 1: duplicate selector '.unixnotis-info-icon'
+
+css-check result: warnings found
 ```
 
 ## Preset bundles

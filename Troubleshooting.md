@@ -44,14 +44,21 @@
 
 ## Theme edits do not seem to apply
 
-- Run `noticenterctl css-check` and read the `css info: active theme files:` line first.
+- Run `noticenterctl css-check` and read the `active theme files` section first.
 - The live UI follows the active paths from `[theme].base_css`, `[theme].panel_css`,
   `[theme].popup_css`, `[theme].widgets_css`, and `[theme].media_css`.
+- Start with the `css-check summary` line so it is clear whether the theme is fully clean,
+  warning-only, or failed.
+- Read grouped `errors` and `warnings` by file instead of scanning for single log lines.
+- Lint warnings now include line and column information when the source location is reliable, which
+  makes duplicate selectors, duplicate properties, and GTK-incompatible layout values faster to fix.
 - Extra `.css` files under the config tree that are not referenced by `config.toml` are now
-  reported as skipped.
+  reported in `notes`.
 - Missing theme targets and multiple theme slots pointing at the same file are also reported.
 - Absolute paths and non-`.css` file names are allowed, but they make it easier to edit the wrong
   file by accident.
+- Terminal runs use color for errors, warnings, notes, and final results. Redirected output stays
+  plain text.
 
 ## Shared preset import fails
 
