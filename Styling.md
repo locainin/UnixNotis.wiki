@@ -117,11 +117,25 @@ Examples:
 - `--unixnotis-border-width`
 - `--unixnotis-card-radius`
 - `--unixnotis-card-alpha`
+- `--unixnotis-panel-header-radius`
+- `--unixnotis-panel-header-padding`
 - `--unixnotis-panel-card-padding-y`
 - `--unixnotis-panel-card-padding-x`
+- `--unixnotis-panel-search-min-height`
+- `--unixnotis-panel-search-padding-x`
+- `--unixnotis-notification-card-radius`
+- `--unixnotis-notification-action-padding-y`
+- `--unixnotis-notification-action-padding-x`
 - `--unixnotis-popup-card-padding-y`
 - `--unixnotis-popup-card-padding-x`
 - `--unixnotis-toggle-min-width`
+- `--unixnotis-toggle-min-height`
+- `--unixnotis-stat-card-radius`
+- `--unixnotis-stat-card-padding-y`
+- `--unixnotis-stat-card-padding-x`
+- `--unixnotis-info-card-radius`
+- `--unixnotis-info-card-min-height`
+- `--unixnotis-calendar-radius`
 - `--unixnotis-media-art-size`
 - `--unixnotis-media-row-gap`
 - `--unixnotis-accent-color`
@@ -191,11 +205,68 @@ Widgets:
 
 UnixNotis now exposes more stable class hooks for real widget state.
 
+Panel shell and panel action hooks:
+- `.unixnotis-panel-window`
+- `.unixnotis-panel-header-top`
+- `.unixnotis-panel-title-stack`
+- `.unixnotis-panel-title-row`
+- `.unixnotis-panel-search-revealer`
+- `.unixnotis-widget-stack`
+- `.unixnotis-widget-revealer`
+- `.unixnotis-panel-actions`
+- `.unixnotis-panel-action-group`
+- `.unixnotis-panel-action`
+- `.unixnotis-panel-action-content`
+- `.unixnotis-panel-action-glyph`
+- `.unixnotis-panel-action-label`
+- `.unixnotis-panel-action-focus`
+- `.unixnotis-panel-action-primary`
+- `.unixnotis-panel-action-muted`
+- `.unixnotis-panel-action-search`
+- `.unixnotis-panel-action-close`
+- `.unixnotis-panel-action-with-icon`
+- `.unixnotis-panel-action-icon`
+
 Panel card hooks:
 - `.unixnotis-panel-card-has-actions`
 - `.unixnotis-panel-card-no-actions`
 - `.unixnotis-panel-card-has-body`
 - `.unixnotis-panel-card-has-summary`
+
+Toggle hooks:
+- `.unixnotis-toggle-grid`
+- `.unixnotis-toggle`
+- `.unixnotis-toggle-content`
+- `.unixnotis-toggle-icon`
+- `.unixnotis-toggle-label`
+- `.unixnotis-toggle-has-icon`
+- `.unixnotis-toggle-no-icon`
+
+Stat hooks:
+- `.unixnotis-stat-grid`
+- `.unixnotis-stat-card`
+- `.unixnotis-stat-header`
+- `.unixnotis-stat-icon`
+- `.unixnotis-stat-title`
+- `.unixnotis-stat-value`
+- `.unixnotis-stat-card-builtin`
+- `.unixnotis-stat-card-plugin`
+- `.unixnotis-stat-card-has-icon`
+- `.unixnotis-stat-card-no-icon`
+
+Info card hooks:
+- `.unixnotis-card-grid`
+- `.unixnotis-info-card`
+- `.unixnotis-info-header`
+- `.unixnotis-info-icon`
+- `.unixnotis-info-title`
+- `.unixnotis-info-body`
+- `.unixnotis-calendar`
+- `.unixnotis-info-card-calendar`
+- `.unixnotis-info-card-weather`
+- `.unixnotis-info-card-mono`
+- `.unixnotis-info-card-has-icon`
+- `.unixnotis-info-card-no-icon`
 
 Popup card hooks:
 - `.unixnotis-popup-card-has-actions`
@@ -214,6 +285,25 @@ Media card hooks:
 - `.unixnotis-media-card-stopped`
 - `.unixnotis-media-card-single-player`
 - `.unixnotis-media-card-multi-player`
+
+Grouped row hooks:
+- `.unixnotis-group`
+- `.unixnotis-group-row`
+- `.unixnotis-group-header`
+- `.unixnotis-group-icon`
+- `.unixnotis-group-title`
+- `.unixnotis-group-count`
+- `.unixnotis-group-chevron`
+- `.unixnotis-group-row-collapsed`
+- `.unixnotis-group-row-expanded`
+- `.unixnotis-group-row-has-icon`
+- `.unixnotis-group-row-no-icon`
+
+Placeholder row hooks:
+- `.unixnotis-empty`
+- `.unixnotis-empty-label`
+- `.unixnotis-stack-ghost`
+- `.unixnotis-stack-ghost-<depth>`
 
 Shared state hooks:
 - `.active`
