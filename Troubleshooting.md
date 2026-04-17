@@ -72,8 +72,14 @@
   - explicit command paths outside the UnixNotis config root
   - archive path traversal
   - symlink escape paths
-- If import warns about outside CSS asset references, decide whether the shared theme is meant to
-  depend on files outside the UnixNotis config root before continuing.
+- If import warns that the preset contains executable commands or bundled scripts:
+  - choose `Inspect executable content now?` to open the review pager
+  - inspect the runnable config slots and bundled script text
+  - quit the pager with `q`
+  - only continue when the source is trusted
+- Non-interactive imports fail on executable content unless `--allow-exec` is passed.
+- If import warns about CSS asset references, decide whether the shared theme is meant to
+  depend on files outside the UnixNotis config root or on remote URLs before continuing.
 - Real imports run `noticenterctl css-check` afterwards, so a successful import can still end with
   a CSS validation failure if the shared theme itself is broken.
 
@@ -93,8 +99,13 @@
 ## Media card does not show the expected labels
 
 - `[media].show_source` controls the source badge row above the title.
+- `[media].show_source_when_single_player` can hide that badge on single-player setups.
 - `[media].show_position` controls the player counter pill.
-- The player counter only appears when more than one active player exists.
+- `[media].show_position_when_single_player` can keep the counter visible even when only one
+  player exists.
+- `[media].show_title` and `[media].show_artist` can hide those lanes without disabling the card.
+- `[media].title_fallback` controls what appears when a player exposes no title.
+- `[media].source_aliases` can rewrite noisy player names into stable labels for theming.
 - Media-specific ricing belongs in `[theme].media_css`; editing only `widgets.css` can miss the
   active media layer.
 

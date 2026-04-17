@@ -19,7 +19,8 @@ Theme files are stored under `$XDG_CONFIG_HOME/unixnotis`:
 - `base.css`: palette and shared tokens
 - `panel.css`: control-center panel rules
 - `popup.css`: toast popup rules
-- `widgets.css`: widgets and media widget rules
+- `widgets.css`: toggle, stat, card, and shared widget rules
+- `media.css`: media-widget-only rules loaded above `widgets.css`
 
 If a file is missing, a default template is created on startup.
 
@@ -29,6 +30,7 @@ Panel UI:
 1. `base.css`
 2. `panel.css`
 3. `widgets.css`
+4. `media.css`
 
 Popup UI:
 1. `base.css`
@@ -200,6 +202,14 @@ Widgets:
 - `.unixnotis-stat-card`
 - `.unixnotis-info-card`
 - `.unixnotis-media-card`
+- `.unixnotis-media-stack`
+- `.unixnotis-media-row`
+- `.unixnotis-media-header`
+- `.unixnotis-media-body`
+- `.unixnotis-media-text`
+- `.unixnotis-media-art-frame`
+- `.unixnotis-media-nav-strip`
+- `.unixnotis-media-button-play`
 
 ## Shared hook classes
 
@@ -286,6 +296,57 @@ Media card hooks:
 - `.unixnotis-media-card-single-player`
 - `.unixnotis-media-card-multi-player`
 
+Media shell hooks:
+- `.unixnotis-media-stack`
+- `.unixnotis-media-stack-player`
+- `.unixnotis-media-row`
+- `.unixnotis-media-row-player`
+- `.unixnotis-media-header`
+- `.unixnotis-media-body`
+- `.unixnotis-media-text`
+- `.unixnotis-media-main`
+- `.unixnotis-media-meta`
+- `.unixnotis-media-source`
+- `.unixnotis-media-position`
+- `.unixnotis-media-title`
+- `.unixnotis-media-artist`
+- `.unixnotis-media-art`
+- `.unixnotis-media-art-frame`
+- `.unixnotis-media-controls`
+- `.unixnotis-media-control-strip`
+- `.unixnotis-media-action-rail`
+- `.unixnotis-media-nav-strip`
+- `.unixnotis-media-nav`
+- `.unixnotis-media-nav-prev`
+- `.unixnotis-media-nav-next`
+- `.unixnotis-media-button`
+- `.unixnotis-media-button-prev`
+- `.unixnotis-media-button-play`
+- `.unixnotis-media-button-next`
+- `.unixnotis-media-card-player`
+- `.unixnotis-media-has-title`
+- `.unixnotis-media-no-title`
+- `.unixnotis-media-has-source`
+- `.unixnotis-media-no-source`
+- `.unixnotis-media-has-position`
+- `.unixnotis-media-no-position`
+- `.unixnotis-media-has-controls`
+- `.unixnotis-media-no-controls`
+- `.unixnotis-media-has-nav`
+- `.unixnotis-media-no-nav`
+- `.unixnotis-media-art-start`
+- `.unixnotis-media-art-top`
+- `.unixnotis-media-art-hidden`
+- `.unixnotis-media-controls-inline`
+- `.unixnotis-media-controls-bottom`
+- `.unixnotis-media-controls-side`
+- `.unixnotis-media-controls-hidden`
+- `.unixnotis-media-nav-external`
+- `.unixnotis-media-nav-inline`
+- `.unixnotis-media-nav-bottom`
+- `.unixnotis-media-nav-side`
+- `.unixnotis-media-nav-hidden`
+
 Grouped row hooks:
 - `.unixnotis-group`
 - `.unixnotis-group-row`
@@ -324,6 +385,18 @@ Example:
 
 .unixnotis-media-card.unixnotis-media-card-multi-player .unixnotis-media-position {
   color: var(--unixnotis-accent-color);
+}
+
+.unixnotis-media-art-top .unixnotis-media-art-frame {
+  min-width: calc(var(--unixnotis-media-art-size) + 10px);
+}
+
+.unixnotis-media-controls-bottom .unixnotis-media-control-strip {
+  padding-top: 4px;
+}
+
+.unixnotis-media-no-source .unixnotis-media-position {
+  background: alpha(var(--unixnotis-card-color), 0.32);
 }
 
 .unixnotis-popup-card.unixnotis-popup-card-no-icon {

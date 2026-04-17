@@ -28,6 +28,21 @@ enabled = false
 Media metadata retries are bounded per player, so delayed metadata updates should not
 accumulate unbounded background retry tasks under bursty player signals.
 
+The newer media shell knobs can also reduce work:
+
+```toml
+[media]
+show_art = false
+show_navigation = false
+title_char_limit = 48
+```
+
+- hiding art avoids artwork decode and texture updates
+- hiding player navigation removes extra buttons and width pressure
+- a larger `title_char_limit` reduces marquee redraws
+- smaller `art_size_px`, `content_spacing_px`, and `navigation_spacing_px` help tighter panels stay
+  within their requested width with less CSS pressure
+
 Remote browser artwork is disabled by default. Turning on:
 
 ```toml

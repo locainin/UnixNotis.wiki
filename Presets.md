@@ -135,6 +135,12 @@ backs up overwritten files, and then runs `css-check`.
 noticenterctl preset import name.unixnotis
 ```
 
+Trusted automation can skip the interactive executable-content review:
+
+```sh
+noticenterctl preset import name.unixnotis --allow-exec
+```
+
 ### Import examples
 
 Import normally:
@@ -192,8 +198,26 @@ Checks include:
 - special permission bits in bundle payload files
 
 Import also warns before writing if bundled CSS points to assets outside the
-UnixNotis config root. Interactive runs can confirm and continue. Non-interactive
-runs fail instead.
+UnixNotis config root or uses remote URLs. Interactive runs can confirm and
+continue. Non-interactive runs fail instead.
+
+If the bundle contains executable content, import now stops before any write and
+shows a trust review flow.
+
+Executable content means:
+
+- command-bearing config fields such as `cmd`, `command`, `get_cmd`, `set_cmd`, `watch_cmd`, and related toggle/state command fields
+- bundled files under `scripts/`
+- bundled files with execute bits set
+
+Interactive shells get a two-step review:
+
+- import warns that the preset contains executable commands or bundled scripts
+- `Inspect executable content now?` opens a pager using `$PAGER` or `less`
+- the review page shows each runnable config slot and the bundled script text when it is UTF-8
+- after the pager closes, import asks `Import this preset anyway?`
+
+Non-interactive runs fail closed unless `--allow-exec` is passed.
 
 After a real import finishes, `noticenterctl` runs:
 
@@ -255,5 +279,13 @@ noticenterctl preset import name.unixnotis --dry-run
 Then do the real import:
 
 ```sh
+noticenterctl preset import name.unixnotis
+```
+
+For shared presets that include scripts or command widgets, inspect first and
+only use `--allow-exec` in trusted automation:
+
+```sh
+noticenterctl preset inspect name.unixnotis
 noticenterctl preset import name.unixnotis
 ```

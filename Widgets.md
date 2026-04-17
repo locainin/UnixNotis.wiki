@@ -51,10 +51,26 @@ The media widget is configured under `[media]` and themed through `[theme].media
 
 ```toml
 [media]
-layout = "showcase" # carousel | inline | stacked | showcase
-show_source = true
-show_position = true
+layout = "player" # carousel | inline | stacked | showcase | player
+show_source = false
+show_position = false
+show_source_when_single_player = false
+show_position_when_single_player = false
+title_fallback = "artist" # identity | artist | empty
+position_format = "fraction" # fraction | current
+art_position = "auto" # auto | start | top | hidden
+controls_position = "auto" # auto | inline | bottom | side | hidden
+navigation_position = "auto" # auto | external | with_controls | hidden
+art_size_px = 56
+text_width_floor_px = 220
+card_height_px = 176
+content_spacing_px = 4
+control_spacing_px = 8
+navigation_spacing_px = 0
 title_char_limit = 32
+
+[media.source_aliases]
+spotify = "Spotify"
 
 [theme]
 media_css = "media.css"
@@ -65,11 +81,26 @@ Layout presets:
 - `inline`: folds player nav into the card so the whole transport model lives in one shell
 - `stacked`: keeps art and metadata above a lower control strip
 - `showcase`: uses a wider card with a dedicated action rail on the right
+- `player`: uses centered top art with a lower transport dock and no player-switch nav by default
+
+Composition notes:
+- `layout` picks the default shell
+- `art_position`, `controls_position`, and `navigation_position` can override that default
+- `player` is the opt-in centered shell preset, so a plain `art_position = "top"` override does not
+  force that centered layout onto every other preset
+- `show_art`, `show_controls`, and `show_navigation` remove those regions entirely
+- `art_size_px`, `text_width_floor_px`, and `card_height_px` tune the shell geometry
+- `content_spacing_px`, `control_spacing_px`, and `navigation_spacing_px` tune the shell gaps
 
 Metadata notes:
 - `show_source` controls the source badge row above the title
-- `show_position` controls the `1/N` player counter
-- The `1/N` counter is only rendered when more than one active player exists
+- `show_source_when_single_player` keeps that badge visible for single-player setups
+- `show_position` controls the player counter
+- `show_position_when_single_player` keeps that counter visible for single-player setups too
+- `title_fallback` decides what to render when a player exposes no title
+- `position_format` switches the counter between `current/total` and `current`
+- `source_aliases` can replace noisy player identities with cleaner labels
+- `show_title` and `show_artist` can hide those lanes without hiding the rest of the card
 
 Theme notes:
 - `media.css` is loaded above `widgets.css`, so media-specific ricing can stay isolated
@@ -79,12 +110,31 @@ Theme notes:
 Useful selectors in `media.css`:
 - `.unixnotis-media-card`
 - `.unixnotis-media-card-carousel`, `.unixnotis-media-card-inline`,
-  `.unixnotis-media-card-stacked`, `.unixnotis-media-card-showcase`
+  `.unixnotis-media-card-stacked`, `.unixnotis-media-card-showcase`,
+  `.unixnotis-media-card-player`
+- `.unixnotis-media-stack`
+- `.unixnotis-media-stack-player`
+- `.unixnotis-media-row`
+- `.unixnotis-media-row-player`
+- `.unixnotis-media-header`
+- `.unixnotis-media-body`
+- `.unixnotis-media-text`
 - `.unixnotis-media-main`
 - `.unixnotis-media-meta`
 - `.unixnotis-media-control-strip`
 - `.unixnotis-media-action-rail`
+- `.unixnotis-media-nav-strip`
+- `.unixnotis-media-nav-prev`, `.unixnotis-media-nav-next`
+- `.unixnotis-media-button-prev`, `.unixnotis-media-button-play`, `.unixnotis-media-button-next`
 - `.unixnotis-media-position`
+- `.unixnotis-media-art-top`, `.unixnotis-media-art-start`, `.unixnotis-media-art-hidden`
+- `.unixnotis-media-controls-inline`, `.unixnotis-media-controls-bottom`,
+  `.unixnotis-media-controls-side`, `.unixnotis-media-controls-hidden`
+- `.unixnotis-media-nav-external`, `.unixnotis-media-nav-inline`,
+  `.unixnotis-media-nav-bottom`, `.unixnotis-media-nav-side`, `.unixnotis-media-nav-hidden`
+- `.unixnotis-media-has-source`, `.unixnotis-media-no-source`
+- `.unixnotis-media-has-title`, `.unixnotis-media-no-title`
+- `.unixnotis-media-has-position`, `.unixnotis-media-no-position`
 
 ## Default widgets and backends
 

@@ -43,7 +43,7 @@ cargo run --release -p noticenterctl -- open-panel
 - `css-check`
 - `preset export <name.unixnotis> [--except <path> ...] [--force]`
 - `preset inspect <name.unixnotis>`
-- `preset import <name.unixnotis> [--except <path> ...] [--dry-run]`
+- `preset import <name.unixnotis> [--except <path> ...] [--dry-run] [--allow-exec]`
 
 ## Debug logging
 
@@ -153,7 +153,7 @@ active theme files
 warnings
 
   $HOME/.config/unixnotis/widgets.css (1)
-    [LINT002][lint] line 214, col 1: duplicate selector '.unixnotis-info-icon'
+    lint: line 214, col 1: duplicate selector '.unixnotis-info-icon'
 
 css-check result: warnings found
 ```
@@ -206,8 +206,20 @@ Preset commands also do extra validation:
 - export blocks outside theme paths and outside explicit command paths
 - export can rewrite host-specific command paths in the bundled `config.toml`
 - import blocks path traversal and config-root escapes
+- import warns when bundled CSS asset refs leave the config root or use remote URLs
+- import pauses for an executable-content review when the bundle carries commands or scripts
 - import creates backups for overwritten files
 - import runs `css-check` after a real import
+
+Interactive import behavior for executable content:
+
+- if the bundle contains command-bearing config fields or bundled scripts, import warns before any write starts
+- `Inspect executable content now?` opens a pager using `$PAGER` or `less`
+- the review page shows the runnable config slots and bundled script payloads
+- leaving the pager does not approve the import by itself
+- `Import this preset anyway?` is the final trust decision
+
+Non-interactive imports fail closed on executable content unless `--allow-exec` is passed.
 
 For a full workflow guide, see `Presets`.
 

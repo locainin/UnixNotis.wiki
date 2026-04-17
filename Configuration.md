@@ -152,11 +152,38 @@ Defaults:
   - `inline`: nav buttons folded into the card
   - `stacked`: vertical card with a lower control strip
   - `showcase`: wide card with a dedicated action rail
+  - `player`: centered player shell with top art, a lower transport dock, and nav hidden by default
 - `browser_tokens`: case-insensitive tokens used to classify browser players.
 - `title_char_limit`: marquee starts after this length.
 - `show_source`: show the source badge row above the title.
-- `show_position`: show the `1/N` player counter when more than one player is active.
+- `show_source_when_single_player`: keep the source badge visible when only one player exists.
+- `show_position`: show the player counter.
+- `show_position_when_single_player`: keep the counter visible even when only one player exists.
+- `show_title`, `show_artist`, `show_art`, `show_controls`, `show_navigation`: hide or show each
+  major media shell region without switching layouts.
+- `title_fallback`: fallback used when the active player has no title.
+  - `identity`: show the player identity
+  - `artist`: show the artist name
+  - `empty`: leave the title lane blank
+- `position_format`: how the player counter is rendered.
+  - `fraction`: `current/total`
+  - `current`: just the current slot number
+- `source_aliases`: optional lowercase token map that rewrites noisy player names into friendlier
+  labels.
 - `allowlist` / `denylist`: case-insensitive substrings for player identities.
+- `art_position`: artwork placement override layered on top of the preset.
+  - `auto`, `start`, `top`, `hidden`
+- `controls_position`: transport placement override layered on top of the preset.
+  - `auto`, `inline`, `bottom`, `side`, `hidden`
+- `navigation_position`: player-switch placement override layered on top of the preset.
+  - `auto`, `external`, `with_controls`, `hidden`
+- `art_size_px`: preferred artwork edge length.
+- `text_width_floor_px`: minimum width reserved for the title lane.
+- `card_height_px`: optional exact media card height override.
+- `content_spacing_px`: spacing between major shell regions such as art, text, and rails.
+- `control_spacing_px`: spacing between prev, play, and next buttons.
+- `navigation_spacing_px`: spacing between player nav buttons and between nav and transport when
+  they share one rail.
 - `remote_art_policy`: controls which players may fetch remote album art.
   - `disabled`: never fetch remote art
   - `native_only`: allow remote `https` art only for non-browser players
@@ -169,16 +196,64 @@ Defaults:
 - `title_char_limit = 32`.
 - `show_source = true`.
 - `show_position = true`.
+- `show_source_when_single_player = true`.
+- `show_position_when_single_player = false`.
+- `show_title = true`.
+- `show_artist = true`.
+- `show_art = true`.
+- `show_controls = true`.
+- `show_navigation = true`.
+- `title_fallback = "identity"`.
+- `position_format = "fraction"`.
+- `art_position = "auto"`.
+- `controls_position = "auto"`.
+- `navigation_position = "auto"`.
+- `art_size_px = 50`.
+- `text_width_floor_px = 140`.
+- `card_height_px = none`.
+- `content_spacing_px = 10`.
+- `control_spacing_px = 6`.
+- `navigation_spacing_px = 6`.
 - `remote_art_policy = "native_only"`.
+- `player` preset defaults:
+  - `art_position = "top"`
+  - `controls_position = "bottom"`
+  - `navigation_position = "hidden"`
+  - `card_height_px = 208` when no manual override is set
 
 Notes:
-- Layout presets change the real GTK shell, not just the CSS classes. `showcase` and `stacked`
-  can use panel width very differently from `carousel`.
+- Layout presets change the real GTK shell, not just the CSS classes.
+- The preset now acts as a default shell, and the position toggles can override it. For example,
+  `layout = "showcase"` can still use `controls_position = "bottom"` and `art_position = "top"`.
+- The centered player presentation is now an explicit preset, not a side effect of
+  `art_position = "top"`. Other top-art shells keep their own alignment rules unless the preset or
+  manual overrides say otherwise.
+- `show_art = false`, `show_controls = false`, or `show_navigation = false` remove those regions
+  from the shell entirely and lower width pressure.
 - Local file artwork from native players such as `mpv` and `smplayer` is still allowed.
 - Remote art is limited to validated `https` URLs and bounded fetch sizes.
 - Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
-- The player counter only appears when `show_position = true` and there is more than one active
-  player to cycle through.
+- The source label and player counter still respect the single-player flags, so those labels can be
+  hidden on single-player setups without changing multi-player behavior.
+
+Example:
+
+```toml
+[media]
+layout = "player"
+show_source = false
+show_position = false
+title_fallback = "artist"
+art_size_px = 56
+text_width_floor_px = 220
+card_height_px = 176
+content_spacing_px = 4
+control_spacing_px = 8
+
+[media.source_aliases]
+spotify = "Spotify"
+firefox = "Firefox"
+```
 
 Enable browser remote art only when that tradeoff is acceptable:
 
