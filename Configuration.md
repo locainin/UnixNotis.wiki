@@ -153,7 +153,9 @@ Defaults:
   - `stacked`: vertical card with a lower control strip
   - `showcase`: wide card with a dedicated action rail
   - `player`: centered player shell with top art, a lower transport dock, and nav hidden by default
-- `browser_tokens`: case-insensitive tokens used to classify browser players.
+- `browser_tokens`: case-insensitive browser-family tokens used to classify browser players.
+  Matching is segment-based, not raw substring matching, so short tokens such as `edge` match
+  names like `microsoft-edge` without also matching unrelated names like `knowledge`.
 - `title_char_limit`: marquee starts after this length.
 - `show_source`: show the source badge row above the title.
 - `show_source_when_single_player`: keep the source badge visible when only one player exists.

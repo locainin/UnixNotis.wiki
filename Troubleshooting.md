@@ -120,6 +120,8 @@
 - Confirm icon themes are installed (`hicolor` is required).
 - Confirm notification image hints contain valid paths.
 - Popup file-backed icons are normalized to the popup icon target size; oversized source files should no longer render giant icons.
+- Very large raster sources are rejected before full decode, so broken or unusually large PNG/WebP/JPEG
+  artwork may fail closed instead of spiking memory during popup rendering.
 - Validate CSS changes with `noticenterctl css-check` if custom themes are used; warnings often
   indicate intentional overrides but are useful to catch accidental duplicates, theme path mistakes,
   and GTK-incompatible layout values.

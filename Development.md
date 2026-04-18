@@ -13,9 +13,11 @@
 ## Internal module layout
 
 - `crates/unixnotis-center/src/dbus/`: D-Bus backoff, command, seed, and type helpers.
+- `crates/unixnotis-popups/src/app/`: popup startup, reload coalescing, runtime glue, and startup tests.
 - `crates/unixnotis-installer/src/main/`: Installer UI flow, event handlers, and worker actions.
 - `crates/unixnotis-ui/src/css/`: CSS loading, overrides, and watcher helpers.
 - `crates/unixnotis-core/src/model_*`: Notification model split into types, images, and views.
+- `crates/unixnotis-core/src/config/config_runtime/sanitize/`: runtime sanitize passes and focused sanitize tests.
 
 ## Build and test
 
