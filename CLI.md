@@ -53,6 +53,9 @@ cargo run --release -p noticenterctl -- open-panel
 UNIXNOTIS_DIAGNOSTIC=1 noticenterctl open-panel --debug verbose
 ```
 
+For panel-open performance work, `UNIXNOTIS_PERF_PROBE=1` can be added to the same
+command. See the Performance wiki page for the profiling workflow.
+
 ## Listing notifications
 
 The `--full` flag emits summaries and bodies when diagnostic mode is enabled.

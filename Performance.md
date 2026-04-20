@@ -63,6 +63,32 @@ refresh_interval_ms = 2000
 refresh_interval_slow_ms = 6000
 ```
 
+## Panel profiling
+
+`unixnotis-center` also exposes an opt-in runtime probe for panel-open and
+steady-state churn:
+
+```sh
+UNIXNOTIS_PERF_PROBE=1 noticenterctl open-panel --debug verbose
+```
+
+This is meant for profiling sessions, not normal daily use.
+
+When enabled, the center logs structured snapshots around:
+
+- panel open
+- a short settled window after open
+- panel close
+
+The probe is useful for spotting:
+
+- refresh timers that keep firing after the panel settles
+- watch-driven churn that keeps reapplying widget state
+- marquee activity that continues to redraw while visible
+
+Use it alongside `perf`, `flamegraph`, or repeated branch-to-branch runs when
+tracking down CPU usage during animated panel opens.
+
 ## Prefer simple commands
 
 Simple commands run directly and avoid shell overhead. Use `sh -c` only when a pipeline
