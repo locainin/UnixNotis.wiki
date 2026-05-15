@@ -16,8 +16,12 @@
 - `crates/unixnotis-popups/src/app/`: popup startup, reload coalescing, runtime glue, and startup tests.
 - `crates/unixnotis-installer/src/main/`: Installer UI flow, event handlers, and worker actions.
 - `crates/unixnotis-ui/src/css/`: CSS loading, overrides, and watcher helpers.
-- `crates/unixnotis-core/src/model_*`: Notification model split into types, images, and views.
-- `crates/unixnotis-core/src/config/config_runtime/sanitize/`: runtime sanitize passes and focused sanitize tests.
+- `crates/unixnotis-core/src/model/`: notification model helpers split into image, notification, and type modules.
+- `crates/unixnotis-core/src/config/`: config loading, defaults, schemas, media settings, widget schemas, and runtime cleanup.
+- `crates/unixnotis-core/src/config/runtime/sanitize/`: runtime sanitize passes and focused sanitize tests.
+- `crates/unixnotis-center/src/media/`: MPRIS discovery, cache, event loop, metadata, policy, schedule, and snapshot handling.
+- `crates/unixnotis-daemon/src/daemon/control/`: panel control, DND, inhibitors, auth, query, and clear-all helpers.
+- `crates/unixnotis-daemon/src/daemon/notifications/`: freedesktop notification payload, sender, and limit helpers.
 
 ## Build and test
 

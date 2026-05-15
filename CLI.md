@@ -100,7 +100,7 @@ The output is a grouped report instead of a flat log stream. The default order i
 - `warnings`
 - `css-check result: clean|warnings found|failed`
 
-Warnings and errors are grouped by file. Lint warnings now include line and column information when
+Warnings and errors are grouped by file. Lint warnings include line and column information when
 the source location is reliable, which makes duplicate selectors, duplicate properties, and GTK
 layout-value issues easier to track down.
 
@@ -125,10 +125,11 @@ Checks include:
 - width-pressure warnings for toggle grids, stat grids, card grids, and media rows
 - complex tracked UnixNotis selectors that carry width or padding rules the geometry model cannot
   fully map
+- descendant selectors aimed at GTK subnodes stay quiet, while descendant selectors whose final
+  target is a UnixNotis hook still warn
 
-This means `css-check` is now useful for both theme syntax mistakes and config/path mistakes.
-It also means newer GTK CSS is practical to use without fighting the checker when the syntax
-is valid for the active runtime.
+Use `css-check` for both theme syntax mistakes and config/path mistakes. Modern GTK CSS is
+supported when the syntax is valid for the active runtime.
 
 ```sh
 noticenterctl css-check

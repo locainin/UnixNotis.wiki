@@ -1,6 +1,9 @@
 # Configuration
 
 UnixNotis loads `config.toml` from the XDG config directory and hot-reloads it on change.
+The default file is a working starting point, not a fixed product shape. Most panel widgets
+are meant to be edited in config: swap commands, point entries at scripts, change icons,
+hide sections, or add new toggles/stats/cards for local workflows.
 
 ## Config file
 
@@ -53,15 +56,18 @@ widgets_css = "widgets.css"
 media_css = "media.css"
 ```
 
-## Defaults snapshot (widgets)
+## Widget starting point
 
 The default panel includes:
 - Sliders: Volume, Brightness
 - Toggles: Wi-Fi, Bluetooth, Airplane, Night
+- Night uses shipped config-local helper scripts so backend fallback logic stays editable
 - Stats: CPU, RAM, Battery
 - Cards: Calendar, Weather (static unless configured)
 
-See `Widgets` for the full schema and default command backends.
+Use this as a template. For custom controls, add or edit `[[widgets.toggles]]`,
+`[[widgets.stats]]`, and `[[widgets.cards]]` blocks. See `Widgets` for schemas,
+command fields, helper-script examples, and default command backends.
 
 ## Section reference
 
@@ -95,18 +101,34 @@ See `Widgets` for the full schema and default command backends.
 - `empty_text`: empty-state label text (supports `\n` for multi-line).
 - `empty_offset_top`: top offset when widgets are visible. When no widgets are visible,
   the empty state is centered in the list area.
+- `title`: main panel header text.
+- `subtitle`: optional secondary header text. Empty hides it.
+- `search_placeholder`: placeholder shown in the panel search entry.
+- `search_visible`: show the search entry by default instead of only after using the search action.
+- `action_row_visible`: show or hide the compact utility action row below the header.
+- `notification_section_visible`: wrap the notification list in a titled card-like section.
+- `notification_list_expand`: let the notification list consume remaining vertical panel space.
+- `clear_button_placement`: `action-row`, `notification-header`, or `hidden`.
+- `quick_actions_label`: heading above toggle buttons. Empty hides the heading.
+- `system_status_label`: heading above stat cards. Empty hides the heading.
+- `recent_notifications_label`: notification-list heading. Empty hides the heading.
+- `clear_label`: label for the clear-all action.
+- `footer_label`: optional passive footer text. Empty hides the footer.
+  It is not clickable; use a custom toggle with `toggle_cmd` for user-defined actions.
+- `widget_order`: top-to-bottom section order using `sliders`, `media`, `toggles`, `stats`, `cards`.
 - `[panel.margin]`: margins in logical pixels.
 
 Width behavior notes:
 - A smaller `panel.width` request does not force the panel narrower than its current natural width
   if widget content still needs more room
-- Fixed-column widget layouts are the most common cause: toggles render in 4 columns and
-  stats/cards render in 2 columns
-- The media row now clamps itself to the panel body width, so it is less likely than before to
-  become the main width driver unless theme CSS adds aggressive sizing
+- Widget grid columns are a common cause: defaults are toggles in 4 columns and stats/cards in
+  2 columns, but `[widgets].toggle_columns`, `[widgets].stat_columns`, and
+  `[widgets].card_columns` can tune that without CSS hacks
+- The media row clamps itself to the panel body width, so it usually becomes a width driver only
+  when media CSS adds aggressive sizing
 - Theme CSS can also widen the live panel when controls use large `min-width`, padding, margins,
   or other horizontal sizing
-- `noticenterctl css-check` now warns when toggle/stat/card/media sizing looks likely to exceed the
+- `noticenterctl css-check` warns when toggle/stat/card/media sizing looks likely to exceed the
   requested panel width
 - If a width change appears ignored, inspect widget CSS before assuming config reload is broken
 
@@ -114,6 +136,27 @@ Defaults:
 - `empty_text = "NO NOTIFICATIONS"`
 - `empty_offset_top = 120`
 - `height = 84`
+- `title = "Notifications"`
+- `subtitle = ""`
+- `search_placeholder = "Search app, title, or message"`
+- `search_visible = false`
+- `action_row_visible = true`
+- `notification_section_visible = false`
+- `notification_list_expand = true`
+- `clear_button_placement = "action-row"`
+- `quick_actions_label = ""`
+- `system_status_label = ""`
+- `recent_notifications_label = "Notifications"`
+- `clear_label = "Clear"`
+- `footer_label = ""`
+- `widget_order = ["sliders", "media", "toggles", "stats", "cards"]`
+
+Section titles:
+- `quick_actions_label` titles the toggle section.
+- `system_status_label` titles the stat section.
+- `recent_notifications_label` titles the notification list.
+- Empty labels are hidden. This keeps compact layouts clean while still allowing descriptive
+  headings in denser themes.
 
 Height behavior notes:
 - The header row always reserves space for the title and action buttons
@@ -225,9 +268,9 @@ Defaults:
 
 Notes:
 - Layout presets change the real GTK shell, not just the CSS classes.
-- The preset now acts as a default shell, and the position toggles can override it. For example,
+- The preset acts as a default shell, and the position toggles can override it. For example,
   `layout = "showcase"` can still use `controls_position = "bottom"` and `art_position = "top"`.
-- The centered player presentation is now an explicit preset, not a side effect of
+- The centered player presentation is an explicit preset, not a side effect of
   `art_position = "top"`. Other top-art shells keep their own alignment rules unless the preset or
   manual overrides say otherwise.
 - `show_art = false`, `show_controls = false`, or `show_navigation = false` remove those regions
@@ -235,6 +278,7 @@ Notes:
 - Local file artwork from native players such as `mpv` and `smplayer` is still allowed.
 - Remote art is limited to validated `https` URLs and bounded fetch sizes.
 - Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
+- Browser players with the same PID or same track metadata are collapsed into one entry.
 - The source label and player counter still respect the single-player flags, so those labels can be
   hidden on single-player setups without changing multi-player behavior.
 
@@ -286,25 +330,29 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
 
 Theme behavior notes:
 - existing themes still work through the legacy GTK color path
-- newer GTK runtimes can also use additive `--unixnotis-*` custom properties
-- those runtime values now stay aligned with the `[theme]` config knobs instead of forcing
+- GTK runtimes with custom property support can use additive `--unixnotis-*` custom properties
+- those runtime values stay aligned with the `[theme]` config knobs instead of forcing
   theme authors to duplicate the same numbers by hand
-- shared hook classes are now available on panel cards, popup cards, and media cards for
+- shared hook classes are available on panel cards, popup cards, and media cards for
   more targeted styling
 
 Theme path notes:
 - `noticenterctl css-check` follows the active theme paths from `config.toml` instead of blindly
   scanning every `.css` file under the config tree
-- The active path list now includes `[theme].media_css`
+- The active path list includes `[theme].media_css`
 - It warns when a configured theme target is missing
 - It warns when multiple theme slots resolve to the same file
 - It prints the active resolved theme file list before validation so it is clear which files were
   actually checked
-- It now accepts valid modern GTK CSS such as supported `var(...)` and `calc(...)` usage
+- It accepts valid modern GTK CSS such as supported `var(...)` and `calc(...)` usage
   instead of treating them like blanket bad input
 
 ### [widgets]
 - `toggle_tooltips`: enables GTK hover tooltips for toggle buttons. Default: `false`.
+- `toggle_layout`: `horizontal` or `vertical`. Controls icon/label placement inside toggle cards.
+- `toggle_columns`: fixed toggle grid column count. Default: `4`.
+- `stat_columns`: fixed stat grid column count. Default: `2`.
+- `card_columns`: fixed info-card grid column count. Default: `2`.
 - `refresh_interval_ms`: base refresh interval for widget polling.
 - `refresh_interval_slow_ms`: slower interval used during stable periods.
 - `[[widgets.stats]].plugin`: optional external plugin for stat values.

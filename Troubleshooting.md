@@ -9,18 +9,18 @@
 
 ## Panel looks too large on laptop screens
 
-- `panel.width` is now treated as a requested width and may be capped by monitor size at runtime.
-- Very small widths can also hit the panel runtime floor. `noticenterctl css-check` now warns
+- `panel.width` is a requested width and may be capped by monitor size at runtime.
+- Very small widths can also hit the panel runtime floor. `noticenterctl css-check` warns
   when `[panel].width` is below that floor because the center clamps it and the result can look
   like CSS or config edits were ignored.
 - `panel.width` also does not override GTK natural width. If widgets need more horizontal space,
   the live panel can stay wider than the requested width.
 - The most common width drivers are:
-  - 4-column toggle rows
-  - 2-column stat rows
-  - 2-column card rows
+  - toggle rows, controlled by `[widgets].toggle_columns`
+  - stat rows, controlled by `[widgets].stat_columns`
+  - card rows, controlled by `[widgets].card_columns`
   - theme rules with large `min-width`, padding, or margins
-- The media row is now clamped to the panel body width, so if width still looks wrong after a
+- The media row is clamped to the panel body width, so if width still looks wrong after a
   reload, check toggle/stat/card sizing and theme CSS first.
 - If lowering `panel.width` appears to do nothing, inspect widget CSS before assuming config reload
   is broken.
@@ -31,7 +31,7 @@
 
 ## Panel height keeps changing
 
-- `[panel].height` is now a percentage of usable monitor height, not a pixel value.
+- `[panel].height` is a percentage of usable monitor height, not a pixel value.
 - Small values such as `1`, `5`, or `20` mean `1%`, `5%`, or `20%` of usable height.
 - Visible widgets, media, and the panel header still keep a minimum natural height.
 - That means small percentage values can look almost identical until the requested height grows
@@ -50,12 +50,11 @@
 - Start with the `css-check summary` line so it is clear whether the theme is fully clean,
   warning-only, or failed.
 - Read grouped `errors` and `warnings` by file instead of scanning for single log lines.
-- Lint warnings now include line and column information when the source location is reliable, which
+- Lint warnings include line and column information when the source location is reliable, which
   makes duplicate selectors, duplicate properties, and GTK-incompatible layout values faster to fix.
-- Valid newer GTK CSS such as supported `var(...)` and `calc(...)` usage should now stay quiet, so
-  repeated warnings usually mean a real layout or parser issue instead of the checker lagging behind
-  the runtime.
-- Extra `.css` files under the config tree that are not referenced by `config.toml` are now
+- Valid modern GTK CSS such as supported `var(...)` and `calc(...)` usage should stay quiet, so
+  repeated warnings usually mean a real layout or parser issue.
+- Extra `.css` files under the config tree that are not referenced by `config.toml` are
   reported in `notes`.
 - Missing theme targets and multiple theme slots pointing at the same file are also reported.
 - Absolute paths and non-`.css` file names are allowed, but they make it easier to edit the wrong
@@ -67,7 +66,7 @@
 
 - Run `noticenterctl preset inspect <bundle.unixnotis>` first.
 - Then run `noticenterctl preset import <bundle.unixnotis> --dry-run` to view the write plan.
-- If import is blocked, read the path in the error carefully. Import now rejects:
+- If import is blocked, read the path in the error carefully. Import rejects:
   - theme paths outside the UnixNotis config root
   - explicit command paths outside the UnixNotis config root
   - archive path traversal
@@ -119,7 +118,8 @@
 
 - Confirm icon themes are installed (`hicolor` is required).
 - Confirm notification image hints contain valid paths.
-- Popup file-backed icons are normalized to the popup icon target size; oversized source files should no longer render giant icons.
+- Popup file-backed icons are normalized to the popup icon target size, so oversized source files
+  should not render giant icons.
 - Very large raster sources are rejected before full decode, so broken or unusually large PNG/WebP/JPEG
   artwork may fail closed instead of spiking memory during popup rendering.
 - Validate CSS changes with `noticenterctl css-check` if custom themes are used; warnings often

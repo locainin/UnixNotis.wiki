@@ -61,6 +61,7 @@ transient_to_history = false
 
 [media]
 enabled = true
+layout = "inline"
 include_browsers = true
 browser_tokens = [
     "firefox",
@@ -104,7 +105,6 @@ label = "Brightness"
 icon = "display-brightness-symbolic"
 get_cmd = "brightnessctl -m"
 set_cmd = "brightnessctl s {value}%"
-watch_cmd = "brightnessctl -w"
 min = 0.0
 max = 100.0
 step = 1.0
@@ -146,9 +146,9 @@ enabled = true
 kind = "night"
 label = "Night"
 icon = "weather-clear-night-symbolic"
-state_cmd = "pgrep -x gammastep >/dev/null 2>&1"
-on_cmd = "nohup gammastep -m wayland -l 0:0 -t 4500:4500 -P >/dev/null 2>&1 &"
-off_cmd = "pkill -x gammastep >/dev/null 2>&1; gammastep -x >/dev/null 2>&1"
+state_cmd = "scripts/unixnotis-blue-light-state"
+on_cmd = "scripts/unixnotis-blue-light-on"
+off_cmd = "scripts/unixnotis-blue-light-off"
 
 [[widgets.stats]]
 enabled = true
@@ -465,21 +465,6 @@ shadow_strong_alpha = 0.4
   font-family: monospace;
 }
 
-.unixnotis-stack-ghost {
-  background: repeating-linear-gradient(
-    45deg,
-    @unixnotis-surface-soft,
-    @unixnotis-surface-soft 2px,
-    @unixnotis-surface-base 2px,
-    @unixnotis-surface-base 4px
-  );
-  border: 2px dashed @unixnotis-outline;
-  border-radius: 0;
-  margin-top: -12px;
-  opacity: 1;
-  box-shadow: none;
-}
-
 .unixnotis-panel-card.active {
   border-color: @unixnotis-accent;
   box-shadow: 6px 6px 0 0 @unixnotis-accent;
@@ -533,6 +518,75 @@ shadow_strong_alpha = 0.4
 .unixnotis-notification-action:hover {
   background: @unixnotis-action-bg-hover;
   box-shadow: 2px 2px 0 0 @unixnotis-outline;
+}
+
+
+/* Match the stock collapsed notification stack behavior. */
+.unixnotis-panel-card.stacked {
+  box-shadow:
+    0 8px 0 -4px alpha(@unixnotis-accent, 0.18),
+    0 16px 0 -8px alpha(@unixnotis-accent, 0.14),
+    0 0 0 1px alpha(@unixnotis-accent, 0.16),
+    0 24px 32px -22px @unixnotis-shadow-soft;
+}
+
+.unixnotis-panel-card-group-collapsed {
+  margin-bottom: 2px;
+}
+
+.unixnotis-panel-card-group-expanded {
+  margin-bottom: var(--unixnotis-panel-card-gap);
+}
+
+.unixnotis-stack-ghost {
+  background-image: linear-gradient(165deg, alpha(@unixnotis-notification-bg-1, 0.88), alpha(@unixnotis-notification-bg-2, 0.82));
+  border-radius: 18px;
+  padding: 0;
+  min-height: 8px;
+  opacity: 0.44;
+  margin-left: 16px;
+  margin-right: 16px;
+  margin-top: -10px;
+  margin-bottom: 0;
+  border: 1px solid alpha(@unixnotis-card-border, 0.75);
+  box-shadow:
+    0 10px 18px -16px @unixnotis-shadow-soft,
+    0 0 0 1px alpha(@unixnotis-accent, 0.12),
+    inset 0 0 0 1px alpha(#ffffff, 0.07);
+}
+
+.unixnotis-stack-ghost-2 {
+  min-height: 7px;
+  opacity: 0.26;
+  margin-left: 28px;
+  margin-right: 28px;
+  margin-top: -7px;
+  margin-bottom: 0;
+  box-shadow:
+    0 12px 20px -18px @unixnotis-shadow-soft,
+    0 0 0 1px alpha(@unixnotis-accent, 0.08),
+    inset 0 0 0 1px alpha(#ffffff, 0.05);
+}
+
+.unixnotis-panel-card.stacked.active {
+  box-shadow:
+    0 8px 0 -4px alpha(@unixnotis-accent, 0.18),
+    0 16px 0 -8px alpha(@unixnotis-accent, 0.14),
+    0 0 0 1px alpha(@unixnotis-accent, 0.28),
+    0 12px 26px -20px @unixnotis-shadow-strong,
+    0 0 26px -20px @unixnotis-glow-cyan,
+    inset 0 0 0 1px alpha(#ffffff, 0.05);
+}
+
+.unixnotis-panel-card.stacked.critical,
+.unixnotis-panel-card.stacked.active.critical {
+  box-shadow:
+    0 8px 0 -4px alpha(@unixnotis-urgent, 0.20),
+    0 16px 0 -8px alpha(@unixnotis-urgent, 0.14),
+    0 0 0 1px alpha(@unixnotis-urgent, 0.35),
+    0 12px 26px -20px @unixnotis-shadow-strong,
+    0 0 26px -20px alpha(@unixnotis-urgent, 0.35),
+    inset 0 0 0 1px alpha(#ffffff, 0.05);
 }
 ```
 
@@ -887,7 +941,7 @@ shadow_strong_alpha = 0.4
   padding: 12px;
 }
 
-.unixnotis-info-card-weather .unixnotis-info-header {
+.unixnotis-info-header {
   /* Header band separates the title from the readout. */
   background: @unixnotis-surface-strong;
   border: 2px solid @unixnotis-outline;
@@ -1029,6 +1083,16 @@ shadow_strong_alpha = 0.4
   background: #ffffff;
   color: @unixnotis-accent;
 }
+```
+
+</details>
+
+<details>
+<summary><strong>media.css</strong></summary>
+
+
+```css
+/* Media-specific overrides are included in widgets.css for this example. */
 ```
 
 </details>

@@ -3,14 +3,14 @@
 UnixNotis uses GTK4 CSS. Theme files live in the config directory and are hot-reloaded
 when edited.
 
-The important part is that the theme path is now additive:
+The theme path is additive:
 
-- old themes still work through the legacy GTK color path
-- newer GTK setups can also use modern custom properties and `var(...)`
-- `css-check` understands that newer path instead of treating it like blanket bad input
+- existing themes work through the legacy GTK color path
+- GTK runtimes with custom property support can use `var(...)`
+- `css-check` understands the modern path instead of treating it like blanket bad input
 
-This means theme authors can keep writing safe legacy CSS, or opt into newer GTK CSS
-features for cleaner and more reusable theme files.
+Theme authors can keep writing legacy-safe CSS or use modern GTK CSS features for cleaner,
+more reusable theme files.
 
 ## CSS files
 
@@ -51,8 +51,8 @@ Common tokens:
 
 ## Modern GTK CSS support
 
-UnixNotis now supports a newer GTK CSS path on runtimes that can parse it, while keeping
-the old theme path intact for existing configs.
+UnixNotis supports modern GTK CSS on runtimes that can parse it, while keeping the legacy
+theme path intact for existing configs.
 
 That adds three real benefits:
 
@@ -65,11 +65,11 @@ That adds three real benefits:
   spacing and sizing easier to tune without hardcoding every number
 
 3. More stable theme targets
-- The UI now exposes more shared hook classes for panel cards, popup cards, and media
+- The UI exposes shared hook classes for panel cards, popup cards, and media
   cards, so themes can react to widget state directly instead of guessing from text or
   fragile selector chains
 
-The goal is to support more of what newer GTK already supports, without breaking existing themes.
+The goal is to support modern GTK styling without breaking existing themes.
 
 ## Legacy path vs modern path
 
@@ -102,13 +102,13 @@ shadow_soft_alpha = 0.30
 shadow_strong_alpha = 0.55
 ```
 
-Those config values now feed both:
+Those config values feed both:
 
 - the legacy color override layer
-- the newer `--unixnotis-*` custom-property layer on supported GTK runtimes
+- the `--unixnotis-*` custom-property layer on supported GTK runtimes
 
-That matters because a single config knob can now drive both old and new theme styles
-without forcing users to rewrite their CSS.
+That matters because one config knob can drive both theme paths without forcing users to rewrite
+their CSS.
 
 ## Shared custom properties
 
@@ -143,10 +143,10 @@ Examples:
 - `--unixnotis-accent-color`
 - `--unixnotis-card-color`
 
-These values are useful because themes no longer have to duplicate the same stock layout
-numbers in many different rules just to stay aligned with the live UI.
+These values are useful because themes can keep stock layout numbers in one place instead of
+duplicating them across many rules.
 
-## What can be done now that the old path did not support cleanly
+## Reusable theme values
 
 Reuse one value in many places:
 
@@ -170,20 +170,31 @@ Reuse one value in many places:
 }
 ```
 
-Before this update, that style was either unsupported, noisy in `css-check`, or much
-harder to reason about because the checker could not follow those values correctly.
+This keeps repeated sizes in one place and makes `css-check` output easier to reason about.
 
 ## Common selectors
 
 Panel shell and header:
 - `.unixnotis-panel`
 - `.unixnotis-panel-header`
+- `.unixnotis-panel-header-top`
 - `.unixnotis-panel-title`
+- `.unixnotis-panel-subtitle`
+- `.unixnotis-panel-count`
+- `.unixnotis-panel-search`
 - `.unixnotis-panel-action`
+- `.unixnotis-section-header`
+- `.unixnotis-recent-section`
+- `.unixnotis-recent-header-row`
+- `.unixnotis-recent-header`
+- `.unixnotis-panel-footer`
 
 Notification list:
 - `.unixnotis-group`, `.unixnotis-group-header`
 - `.unixnotis-panel-card`
+- `.unixnotis-panel-card-grouped`
+- `.unixnotis-panel-card-group-collapsed`
+- `.unixnotis-panel-card-group-expanded`
 - `.unixnotis-stack-ghost`
 
 Popup cards:
@@ -213,16 +224,32 @@ Widgets:
 
 ## Shared hook classes
 
-UnixNotis now exposes more stable class hooks for real widget state.
+UnixNotis exposes stable class hooks for real widget state.
 
 Panel shell and panel action hooks:
 - `.unixnotis-panel-window`
+- `.unixnotis-panel`
+- `.unixnotis-panel-header`
 - `.unixnotis-panel-header-top`
 - `.unixnotis-panel-title-stack`
 - `.unixnotis-panel-title-row`
+- `.unixnotis-panel-title`
+- `.unixnotis-panel-subtitle`
+- `.unixnotis-panel-count`
+- `.unixnotis-panel-search`
 - `.unixnotis-panel-search-revealer`
+- `.unixnotis-media-container`
+- `.unixnotis-quick-controls`
 - `.unixnotis-widget-stack`
 - `.unixnotis-widget-revealer`
+- `.unixnotis-section-header`
+- `.unixnotis-recent-section`
+- `.unixnotis-recent-header`
+- `.unixnotis-recent-header-row`
+- `.unixnotis-panel-footer`
+- `.unixnotis-toggle-section`
+- `.unixnotis-stat-section`
+- `.unixnotis-card-section`
 - `.unixnotis-panel-actions`
 - `.unixnotis-panel-action-group`
 - `.unixnotis-panel-action`
@@ -360,11 +387,25 @@ Grouped row hooks:
 - `.unixnotis-group-row-has-icon`
 - `.unixnotis-group-row-no-icon`
 
+Grouped notification card hooks:
+- `.unixnotis-panel-card-grouped`
+- `.unixnotis-panel-card-group-collapsed`
+- `.unixnotis-panel-card-group-expanded`
+
 Placeholder row hooks:
 - `.unixnotis-empty`
 - `.unixnotis-empty-label`
 - `.unixnotis-stack-ghost`
 - `.unixnotis-stack-ghost-<depth>`
+
+Notification stack notes:
+- stack ghosts are decoration inside the notification row, not separate notification records
+- `.unixnotis-stack-ghost-1` is the first depth layer and appears when a group has at least two
+  notifications
+- `.unixnotis-stack-ghost-2` is the deeper layer and appears when a group has at least three
+  notifications
+- keep ghost `min-height`, top margin, and bottom margin compact for an iOS-like card depth
+- large ghost heights make collapsed groups look like empty cards instead of stacked cards
 
 Shared state hooks:
 - `.active`
@@ -458,11 +499,11 @@ Example:
 }
 ```
 
-## How css-check fits into theming now
+## css-check and theming
 
-`noticenterctl css-check` is no longer just a parser wrapper.
+`noticenterctl css-check` validates theme syntax, theme wiring, and common layout risks.
 
-It now helps with three different theme-authoring problems:
+It helps with three different theme-authoring problems:
 
 1. Syntax and parser failures
 - broken GTK CSS
@@ -475,9 +516,12 @@ It now helps with three different theme-authoring problems:
 3. Layout pressure
 - rules that are likely to force the panel wider than expected
 - tracked widget sizing that looks unsafe for the configured panel width
+- descendant selectors that end on a UnixNotis hook and carry size rules
 
-It also understands more modern GTK CSS than before. Valid `var(...)` and `calc(...)`
-usage is no longer treated as a blanket warning just because it looks more web-like.
+It also understands modern GTK CSS. Valid `var(...)` and `calc(...)` usage is not treated as
+a blanket warning just because it looks more web-like.
+Size rules aimed at GTK subnodes, such as slider `trough`, stay quiet unless the final selector
+target is a UnixNotis hook.
 
 ## Reload behavior
 

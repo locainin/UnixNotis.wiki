@@ -106,7 +106,6 @@ label = "Brightness"
 icon = "display-brightness-symbolic"
 get_cmd = "brightnessctl -m"
 set_cmd = "brightnessctl s {value}%"
-watch_cmd = "brightnessctl -w"
 min = 0.0
 max = 100.0
 step = 1.0
@@ -147,9 +146,9 @@ enabled = true
 kind = "night"
 label = "Night"
 icon = "weather-clear-night-symbolic"
-state_cmd = "pgrep -x gammastep >/dev/null 2>&1"
-on_cmd = "nohup gammastep -m wayland -l 0:0 -t 4500:4500 -P >/dev/null 2>&1 &"
-off_cmd = "pkill -x gammastep >/dev/null 2>&1; gammastep -x >/dev/null 2>&1"
+state_cmd = "scripts/unixnotis-blue-light-state"
+on_cmd = "scripts/unixnotis-blue-light-on"
+off_cmd = "scripts/unixnotis-blue-light-off"
 
 [[widgets.stats]]
 enabled = true
@@ -206,6 +205,46 @@ surface_strong_alpha = 0.97
 card_alpha = 0.96
 shadow_soft_alpha = 0.28
 shadow_strong_alpha = 0.6
+```
+
+</details>
+
+<details>
+<summary><strong>panel.css</strong></summary>
+
+
+```css
+/* Panel-specific overrides are intentionally kept in base.css for this compact example. */
+```
+
+</details>
+
+<details>
+<summary><strong>popup.css</strong></summary>
+
+
+```css
+/* Popup-specific overrides are intentionally kept in base.css for this compact example. */
+```
+
+</details>
+
+<details>
+<summary><strong>widgets.css</strong></summary>
+
+
+```css
+/* Widget-specific overrides are intentionally kept in base.css for this compact example. */
+```
+
+</details>
+
+<details>
+<summary><strong>media.css</strong></summary>
+
+
+```css
+/* Media-specific overrides are intentionally kept in base.css for this compact example. */
 ```
 
 </details>

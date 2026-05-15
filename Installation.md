@@ -16,7 +16,9 @@ Optional widget backends:
 - `brightnessctl` for brightness.
 - `bluetoothctl` + `dbus-monitor` for Bluetooth.
 - `rfkill` + `udevadm` for airplane mode.
-- `hyprsunset`, `hyprctl`, `pgrep`/`pkill` for Hyprland night mode.
+- Optional Night backend: `hyprsunset`, `gammastep`, `wlsunset`, or `sunsetr`.
+  UnixNotis creates editable helper scripts under the config directory when the shipped default
+  Night toggle points at them.
 
 ## Installer (recommended)
 
@@ -30,12 +32,12 @@ cargo run --release -p unixnotis-installer
 Installer actions:
 - builds release binaries
 - installs to `$HOME/.local/bin`
-- writes config and theme files under `$XDG_CONFIG_HOME/unixnotis`
+- writes config, theme files, and default helper scripts under `$XDG_CONFIG_HOME/unixnotis`
 - installs and enables the systemd user unit
 
 ### Reset and restore
 
-The installer’s **Reset config** option now shows a submenu:
+The installer’s **Reset config** option opens a submenu:
 
 - **Reset to defaults**: overwrites `config.toml` and theme CSS with bundled defaults.
 - **Restore backup**: replaces current files with a selected backup snapshot.

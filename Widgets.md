@@ -1,8 +1,13 @@
 # Widgets
 
-Widgets are configured under `[widgets]` in `config.toml`. The panel renders quick controls,
-media, toggles, stats, and cards in that order. Widgets can be disabled by setting
-`enabled = false` or removing entries from the list.
+Widgets are configured under `[widgets]` in `config.toml`. The shipped widgets are only
+starter examples: replace the commands, labels, icons, layout, and CSS classes to make the
+panel match the machine it runs on. Widgets can be disabled by setting `enabled = false` or
+removing entries from the list. Panel section order is configured separately with
+`[panel].widget_order`.
+
+UnixNotis does not require the stock Wi-Fi, Bluetooth, Night, or stats setup. A widget is
+just a small UI shell around a command, built-in reader, or GTK card.
 
 ## Refresh cadence
 
@@ -14,29 +19,66 @@ command is missing or fails, the widget falls back to polling.
 
 ## Widget order
 
-1. Quick controls (`[widgets.volume]`, `[widgets.brightness]`)
+Default top-to-bottom order:
+
+1. Sliders (`[widgets.volume]`, `[widgets.brightness]`)
 2. Media (`[media]`, when enabled and an active player is present)
 3. Toggles (`[[widgets.toggles]]`)
 4. Stats (`[[widgets.stats]]`)
 5. Cards (`[[widgets.cards]]`)
 
+Override it with:
+
+```toml
+[panel]
+widget_order = ["toggles", "sliders", "stats", "cards", "media"]
+```
+
+Valid entries are `sliders`, `media`, `toggles`, `stats`, and `cards`. Missing entries
+are appended during config sanitization, and duplicates are removed.
+
+## Section titles
+
+Panel section titles are optional text labels configured under `[panel]`. Use them when a layout
+needs clear names above each group, and leave them empty when the controls are already obvious.
+
+```toml
+[panel]
+quick_actions_label = "Quick Actions"
+system_status_label = "System Status"
+recent_notifications_label = "Recent Notifications"
+notification_section_visible = true
+```
+
+The title fields do not change which widgets are shown. They only control the text rendered above
+the matching section.
+
 ## Layout behavior
 
-Widgets use fixed layouts in the panel:
-- Toggles render in 4 columns
-- Stats render in 2 columns
-- Cards render in 2 columns
-- The media widget uses one of four structural presets with different width budgets
+Widget grids use fixed column counts by default, but those counts are configurable:
+
+```toml
+[widgets]
+toggle_layout = "horizontal" # horizontal | vertical
+toggle_columns = 4
+stat_columns = 2
+card_columns = 2
+```
+
+- `toggle_layout = "horizontal"` keeps icon and label side by side
+- `toggle_layout = "vertical"` makes tile-like toggle controls
+- column values are clamped to a safe runtime range, with `0` reset to the default
+- the media widget uses a structural preset with its own width budget
 
 This matters for width tuning:
 - `panel.width` is only a requested width
 - A row with large `min-width`, padding, margins, or long non-wrapping text can force the live
   panel wider than the requested width
-- When a panel looks too wide, the width driver is often the toggle row or a 2-column card/stat
-  row rather than the panel shell itself
-- The media row now clamps itself to the panel body width, so media is less likely than before to
-  be the first place to look unless media-specific CSS adds large sizing rules
-- `noticenterctl css-check` now warns when toggle/stat/card/media sizing looks likely to overrun
+- When a panel looks too wide, lower the relevant column count before adding source-level layout
+  exceptions
+- The media row clamps itself to the panel body width, so check media-specific CSS only when it
+  adds large sizing rules
+- `noticenterctl css-check` warns when toggle/stat/card/media sizing looks likely to overrun
   the requested panel width
 
 For tighter themes, reduce horizontal sizing in `widgets.css` first:
@@ -102,6 +144,15 @@ Metadata notes:
 - `source_aliases` can replace noisy player identities with cleaner labels
 - `show_title` and `show_artist` can hide those lanes without hiding the rest of the card
 
+Browser notes:
+- `include_browsers = true` allows browser-backed MPRIS players
+- `browser_tokens` decides which player names are treated as browsers
+- tokens are matched by name segment, so `edge` matches `microsoft-edge` without matching
+  unrelated words such as `knowledge`
+- browser players with the same PID or same track metadata are collapsed into one media entry
+- `remote_art_policy = "native_only"` is the default, so browser artwork URLs stay blocked unless
+  explicitly allowed with `remote_art_policy = "browsers_too"`
+
 Theme notes:
 - `media.css` is loaded above `widgets.css`, so media-specific ricing can stay isolated
 - `noticenterctl css-check` validates `media.css` as an active theme file when `[theme].media_css`
@@ -136,7 +187,103 @@ Useful selectors in `media.css`:
 - `.unixnotis-media-has-title`, `.unixnotis-media-no-title`
 - `.unixnotis-media-has-position`, `.unixnotis-media-no-position`
 
-## Default widgets and backends
+## Customization model
+
+Most widget behavior is config-owned:
+- sliders read a value with `get_cmd` and write a value with `set_cmd`
+- toggles read state with `state_cmd` and run `toggle_cmd` or `on_cmd`/`off_cmd`
+- stats can use `builtin:*` readers or any command that prints a short value
+- cards can render built-in content or command output
+- `watch_cmd` is optional and only exists to refresh faster than polling
+
+Prefer simple commands when possible. Use scripts when behavior needs branching, several commands,
+state files, environment setup, or backend detection. Scripts keep `config.toml` readable and make
+custom widgets easier to test outside UnixNotis.
+
+## Widget scripts
+
+Simple path-like command programs resolve from the UnixNotis config directory. A command such as
+`scripts/vpn-state` points at:
+
+```sh
+${XDG_CONFIG_HOME:-$HOME/.config}/unixnotis/scripts/vpn-state
+```
+
+This applies to shell-free commands where the program itself is path-like, such as
+`scripts/vpn-state --quiet`. Commands with shell syntax run through `sh -c`; use an explicit
+config path inside those commands.
+
+A state script should exit `0` when the widget is active and non-zero when inactive. It may also
+print text for debugging, but the toggle state is decided from the exit status.
+
+```sh
+#!/bin/sh
+nmcli -t -f NAME connection show --active | grep -qx 'work-vpn'
+```
+
+Action scripts should do one job and exit non-zero when the action fails.
+
+```sh
+#!/bin/sh
+nmcli connection up work-vpn
+```
+
+Watch scripts are optional. They should stay running and print a line whenever the widget should
+refresh. If no watcher is configured, UnixNotis falls back to polling.
+
+```sh
+#!/bin/sh
+nmcli monitor
+```
+
+The same pattern works for stats and cards. Stats should print a short single-line value. Cards can
+print multiple lines.
+
+```toml
+[[widgets.stats]]
+kind = "disk"
+label = "Disk"
+icon = "drive-harddisk-symbolic"
+cmd = "scripts/disk-usage"
+
+[[widgets.cards]]
+kind = "notes"
+title = "Notes"
+icon = "text-x-generic-symbolic"
+cmd = "scripts/panel-notes"
+monospace = true
+```
+
+```sh
+#!/bin/sh
+df -h "$HOME" | awk 'NR == 2 { print $5 }'
+```
+
+Example custom toggle:
+
+```toml
+[[widgets.toggles]]
+kind = "vpn"
+label = "VPN"
+icon = "network-vpn-symbolic"
+state_cmd = "scripts/vpn-state"
+on_cmd = "scripts/vpn-on"
+off_cmd = "scripts/vpn-off"
+watch_cmd = "scripts/vpn-watch"
+```
+
+Example custom stat:
+
+```toml
+[[widgets.stats]]
+kind = "thermal"
+label = "CPU Temp"
+icon = "temperature-symbolic"
+cmd = "scripts/cpu-temp"
+min_height = 72
+```
+
+## Shipped defaults
 
 Default slider backends:
 - Volume: `wpctl` (PipeWire/WirePlumber)
@@ -146,7 +293,11 @@ Default toggles:
 - Wi-Fi: `nmcli`
 - Bluetooth: `bluetoothctl` (watch: `dbus-monitor`)
 - Airplane: `rfkill` (watch: `udevadm`)
-- Night: `gammastep` (Hyprland prefers `hyprsunset` when available)
+- Night: enabled by default through shipped config-local helper scripts.
+  Replace those script commands when a setup needs a different backend policy.
+  The helper chooses an already-running backend first, otherwise the first installed backend in
+  `hyprsunset`, `gammastep`, `wlsunset`, `sunsetr` order. Default temperature is `4500K` and can
+  be overridden with `UNIXNOTIS_BLUE_LIGHT_TEMP`.
 
 Default stats:
 - CPU: `builtin:cpu`
@@ -157,7 +308,15 @@ Default cards:
 - Calendar: built-in GTK calendar
 - Weather: styled card with no built-in data (set `cmd` to populate)
 
-Runtime backends can migrate to alternatives when a preferred command is missing.
+Runtime backend handling:
+- Wi-Fi, Bluetooth, and Airplane are config-owned. UnixNotis runs the commands configured in
+  `config.toml` and does not rewrite them at runtime.
+- Night is config-owned. UnixNotis does not choose a Night backend at runtime.
+- When the default Night toggle points at `scripts/unixnotis-blue-light-*`, center startup and
+  the installer ensure those shipped helper files exist under the config directory.
+- Normal startup preserves edited helper script contents and restores execute permissions when
+  needed. An installer reset rewrites the shipped helper scripts as part of the reset.
+- Custom toggle commands are preserved.
 
 ## Command execution
 
@@ -169,6 +328,12 @@ When a pipeline is required, use an explicit shell command:
 
 ```toml
 cmd = "sh -c 'sensors | awk \"/Package id 0/ { print $4 }\"'"
+```
+
+If that pipeline uses a config-local script, include the config directory explicitly:
+
+```toml
+cmd = "sh -c '${XDG_CONFIG_HOME:-$HOME/.config}/unixnotis/scripts/cpu-temp | awk \"{ print $1 }\"'"
 ```
 
 ## Slider widgets
@@ -194,10 +359,12 @@ parse_mode = "auto" # auto | percent | ratio
 Notes:
 - `{value}` is replaced with the slider value.
 - `parse_mode = "ratio"` treats `0.0..=1.0` output as a percentage.
+- Runtime watcher backfill only applies to stock `wpctl` volume defaults or the legacy
+  `wpctl subscribe` watcher. Custom slider commands remain config-owned.
 
 ## Toggle widgets
 
-Each toggle entry describes commands for a binary control:
+Each toggle entry usually describes commands for a binary control:
 
 ```toml
 [[widgets.toggles]]
@@ -211,10 +378,42 @@ watch_cmd = "dbus-monitor --system type=signal,sender=org.bluez"
 ```
 
 Notes:
-- `kind` (or `id`) applies runtime defaults and is the stable backend identifier.
-- `watch_cmd` is optional and may be disabled at runtime if unavailable.
+- `kind` (or `id`) is a stable identifier for CSS classes and future migrations.
+- `toggle_cmd` is optional. When set, it runs for every click and takes priority over
+  `on_cmd`/`off_cmd`, which is useful for custom buttons and commands that already toggle state.
+- If `toggle_cmd` is set with no `state_cmd`, the UI has no external state to reconcile against.
+  The card resets visually after the action completes. Add `state_cmd` when the command changes
+  a real on/off state.
+- `watch_cmd` is optional. Toggle watchers are read from config and are not rewritten at runtime.
 - `[widgets].toggle_tooltips = true` enables GTK hover tooltips for toggle buttons.
   The default is `false` so compact themes do not get extra hover popups unless requested.
+- `[widgets].toggle_layout = "vertical"` stacks icon above label for tile-heavy control centers.
+- `[widgets].toggle_columns` controls how many toggles are requested per row.
+
+Custom one-command action:
+
+```toml
+[[widgets.toggles]]
+label = "Open Mixer"
+icon = "preferences-system-symbolic"
+toggle_cmd = "pavucontrol"
+```
+
+Custom stateful action:
+
+```toml
+[[widgets.toggles]]
+kind = "backup"
+label = "Backup"
+icon = "document-save-symbolic"
+state_cmd = "scripts/backup-state"
+on_cmd = "scripts/backup-start"
+off_cmd = "scripts/backup-stop"
+watch_cmd = "scripts/backup-watch"
+```
+
+The UI does not need to know what those scripts do. It reads the configured state command,
+runs the configured action command, and refreshes from polling or `watch_cmd`.
 
 ### Per-toggle CSS classes
 

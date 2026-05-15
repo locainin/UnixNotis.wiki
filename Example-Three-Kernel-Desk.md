@@ -105,7 +105,6 @@ label = "Brightness"
 icon = "display-brightness-symbolic"
 get_cmd = "brightnessctl -m"
 set_cmd = "brightnessctl s {value}%"
-watch_cmd = "brightnessctl -w"
 min = 0.0
 max = 100.0
 step = 1.0
@@ -146,9 +145,9 @@ enabled = true
 kind = "night"
 label = "Night"
 icon = "weather-clear-night-symbolic"
-state_cmd = "pgrep -x gammastep >/dev/null 2>&1"
-on_cmd = "nohup gammastep -m wayland -l 0:0 -t 4500:4500 -P >/dev/null 2>&1 &"
-off_cmd = "pkill -x gammastep >/dev/null 2>&1; gammastep -x >/dev/null 2>&1"
+state_cmd = "scripts/unixnotis-blue-light-state"
+on_cmd = "scripts/unixnotis-blue-light-on"
+off_cmd = "scripts/unixnotis-blue-light-off"
 
 [[widgets.stats]]
 enabled = true
@@ -623,21 +622,7 @@ shadow_strong_alpha = 0.72
   color: @unixnotis-muted;
 }
 
-.unixnotis-group-cards {
-  margin-top: 3px;
-}
-
-.unixnotis-group.collapsed .unixnotis-group-cards {
-  margin-left: 4px;
-  margin-right: 4px;
-  padding-bottom: 2px;
-}
-
-.unixnotis-group.collapsed .unixnotis-panel-card {
-  margin-bottom: 5px;
-}
-
-.unixnotis-group .unixnotis-panel-card {
+.unixnotis-panel-card-grouped {
   margin-left: 8px;
 }
 
@@ -657,42 +642,6 @@ shadow_strong_alpha = 0.72
     inset 0 1px 0 alpha(#ffffff, 0.08),
     inset 0 0 0 1px alpha(@unixnotis-outline, 0.10),
     0 10px 18px -14px @unixnotis-shadow-soft;
-}
-
-.unixnotis-panel-card.stacked {
-  box-shadow:
-    0 8px 0 -4px alpha(@unixnotis-outline, 0.18),
-    0 16px 0 -8px alpha(@unixnotis-outline, 0.12),
-    0 12px 22px -18px @unixnotis-shadow-soft;
-}
-
-.unixnotis-stack-ghost {
-  background-image:
-    repeating-linear-gradient(
-      135deg,
-      alpha(@unixnotis-surface-soft, 0.42),
-      alpha(@unixnotis-surface-soft, 0.42) 7px,
-      alpha(@unixnotis-surface, 0.78) 7px,
-      alpha(@unixnotis-surface, 0.78) 14px
-    );
-  border-radius: 3px;
-  padding: 0;
-  min-height: 24px;
-  opacity: 0.74;
-  margin-left: 12px;
-  margin-right: 12px;
-  margin-top: -8px;
-  border: 1px dashed alpha(@unixnotis-outline, 0.4);
-  box-shadow: none;
-}
-
-.unixnotis-stack-ghost-2 {
-  min-height: 18px;
-  opacity: 0.42;
-  margin-left: 20px;
-  margin-right: 20px;
-  margin-top: -10px;
-  box-shadow: none;
 }
 
 .unixnotis-panel-card.active {
@@ -780,6 +729,75 @@ shadow_strong_alpha = 0.72
 .unixnotis-notification-action:hover {
   background-image: linear-gradient(150deg, @unixnotis-action-bg-hover, alpha(@unixnotis-surface-strong, 0.82));
   border-color: alpha(@unixnotis-accent, 0.46);
+}
+
+
+/* Match the stock collapsed notification stack behavior. */
+.unixnotis-panel-card.stacked {
+  box-shadow:
+    0 8px 0 -4px alpha(@unixnotis-accent, 0.18),
+    0 16px 0 -8px alpha(@unixnotis-accent, 0.14),
+    0 0 0 1px alpha(@unixnotis-accent, 0.16),
+    0 24px 32px -22px @unixnotis-shadow-soft;
+}
+
+.unixnotis-panel-card-group-collapsed {
+  margin-bottom: 2px;
+}
+
+.unixnotis-panel-card-group-expanded {
+  margin-bottom: var(--unixnotis-panel-card-gap);
+}
+
+.unixnotis-stack-ghost {
+  background-image: linear-gradient(165deg, alpha(@unixnotis-notification-bg-1, 0.88), alpha(@unixnotis-notification-bg-2, 0.82));
+  border-radius: 18px;
+  padding: 0;
+  min-height: 8px;
+  opacity: 0.44;
+  margin-left: 16px;
+  margin-right: 16px;
+  margin-top: -10px;
+  margin-bottom: 0;
+  border: 1px solid alpha(@unixnotis-card-border, 0.75);
+  box-shadow:
+    0 10px 18px -16px @unixnotis-shadow-soft,
+    0 0 0 1px alpha(@unixnotis-accent, 0.12),
+    inset 0 0 0 1px alpha(#ffffff, 0.07);
+}
+
+.unixnotis-stack-ghost-2 {
+  min-height: 7px;
+  opacity: 0.26;
+  margin-left: 28px;
+  margin-right: 28px;
+  margin-top: -7px;
+  margin-bottom: 0;
+  box-shadow:
+    0 12px 20px -18px @unixnotis-shadow-soft,
+    0 0 0 1px alpha(@unixnotis-accent, 0.08),
+    inset 0 0 0 1px alpha(#ffffff, 0.05);
+}
+
+.unixnotis-panel-card.stacked.active {
+  box-shadow:
+    0 8px 0 -4px alpha(@unixnotis-accent, 0.18),
+    0 16px 0 -8px alpha(@unixnotis-accent, 0.14),
+    0 0 0 1px alpha(@unixnotis-accent, 0.28),
+    0 12px 26px -20px @unixnotis-shadow-strong,
+    0 0 26px -20px @unixnotis-glow-cyan,
+    inset 0 0 0 1px alpha(#ffffff, 0.05);
+}
+
+.unixnotis-panel-card.stacked.critical,
+.unixnotis-panel-card.stacked.active.critical {
+  box-shadow:
+    0 8px 0 -4px alpha(@unixnotis-urgent, 0.20),
+    0 16px 0 -8px alpha(@unixnotis-urgent, 0.14),
+    0 0 0 1px alpha(@unixnotis-urgent, 0.35),
+    0 12px 26px -20px @unixnotis-shadow-strong,
+    0 0 26px -20px alpha(@unixnotis-urgent, 0.35),
+    inset 0 0 0 1px alpha(#ffffff, 0.05);
 }
 ```
 
@@ -1585,6 +1603,16 @@ shadow_strong_alpha = 0.72
 </details>
 
 <details>
+<summary><strong>media.css</strong></summary>
+
+
+```css
+/* Media-specific overrides are included in widgets.css for this example. */
+```
+
+</details>
+
+<details>
 <summary><strong>installer.toml</strong></summary>
 
 
@@ -1850,7 +1878,7 @@ get_ver() {
 
   case "$bin" in
     ld) line="$(ld -v 2>/dev/null | head -n 1 || true)" ;;
-    *) line="$($bin --version 2>/dev/null | head -n 1 || true)" ;;
+    *) line="$("$bin" --version 2>/dev/null | head -n 1 || true)" ;;
   esac
 
   if [[ -z "$line" ]]; then
