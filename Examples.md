@@ -1,15 +1,22 @@
 # Examples
 
-Complete, copy-pasteable themes.
+Complete, importable themes.
 
-These examples can also be turned into shareable preset bundles with:
+Each example page links to a `.unixnotis` preset bundle. Importing a preset is
+the preferred path because the bundle carries the matching config, CSS, assets,
+and scripts together.
+
+To make a preset from a local setup:
 
 ```sh
 noticenterctl preset export example-name.unixnotis
 ```
 
-If the example uses images or scripts, preset export/import is the recommended
-way to share it because the bundle carries those files too.
+Before importing someone else's setup, inspect it first:
+
+```sh
+noticenterctl preset inspect example-name.unixnotis
+```
 
 - [Example One (Hotpink fade)](Example-One-Hotpink-Fade)
 - [Example Two (Retro Industrial)](Example-Two-Retro-Industrial)

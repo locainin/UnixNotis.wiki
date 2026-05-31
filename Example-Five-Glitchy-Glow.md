@@ -21,7 +21,7 @@ Download the preset bundle from this wiki repo:
 Import it with:
 
 ```sh
-noticenterctl preset import glitchy.unixnotis
+noticenterctl preset import glitchy.unixnotis --allow-exec
 ```
 
 If the file is somewhere else, pass the full path to it instead.
@@ -41,9 +41,9 @@ If part of the current setup should stay untouched, use `--except` during import
 Examples:
 
 ```sh
-noticenterctl preset import glitchy.unixnotis --except base.css
-noticenterctl preset import glitchy.unixnotis --except widgets.css
-noticenterctl preset import glitchy.unixnotis --except assets
+noticenterctl preset import glitchy.unixnotis --allow-exec --except base.css
+noticenterctl preset import glitchy.unixnotis --allow-exec --except widgets.css
+noticenterctl preset import glitchy.unixnotis --allow-exec --except assets
 ```
 
 ## Notes
@@ -51,4 +51,5 @@ noticenterctl preset import glitchy.unixnotis --except assets
 - Import creates a backup of the current UnixNotis config before overwriting files
 - If the preset contains host-local paths that need cleanup, `noticenterctl` will warn and handle that during export
 - `preset import` runs `css-check` after import so broken theme files are surfaced right away
+- This preset includes bundled scripts, so use `--allow-exec` only after inspecting the bundle
 - This example is meant to be imported as a bundle, not rebuilt by hand from pasted code blocks

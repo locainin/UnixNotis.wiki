@@ -3,8 +3,8 @@
 Widgets are configured under `[widgets]` in `config.toml`. The shipped widgets are only
 starter examples: replace the commands, labels, icons, layout, and CSS classes to make the
 panel match the machine it runs on. Widgets can be disabled by setting `enabled = false` or
-removing entries from the list. Panel section order is configured separately with
-`[panel].widget_order`.
+removing entries from the list. Panel body order is controlled by `[panel].section_order`,
+and order inside the widget stack is controlled by `[panel].widget_order`.
 
 UnixNotis does not require the stock Wi-Fi, Bluetooth, Night, or stats setup. A widget is
 just a small UI shell around a command, built-in reader, or GTK card.
@@ -36,6 +36,16 @@ widget_order = ["toggles", "sliders", "stats", "cards", "media"]
 
 Valid entries are `sliders`, `media`, `toggles`, `stats`, and `cards`. Missing entries
 are appended during config sanitization, and duplicates are removed.
+
+The notification feed can also move above or below the widget stack:
+
+```toml
+[panel]
+section_order = ["notifications", "widgets"]
+```
+
+Valid entries are `widgets` and `notifications`. Missing entries are appended during
+config sanitization, and duplicates are removed.
 
 ## Section titles
 
@@ -186,6 +196,45 @@ Useful selectors in `media.css`:
 - `.unixnotis-media-has-source`, `.unixnotis-media-no-source`
 - `.unixnotis-media-has-title`, `.unixnotis-media-no-title`
 - `.unixnotis-media-has-position`, `.unixnotis-media-no-position`
+
+## Slider display options
+
+Volume and brightness sliders support optional value and track decoration fields:
+
+```toml
+[widgets.volume]
+show_value = true
+segments = 10
+show_sublabels = true
+sublabel_min = "mute"
+sublabel_max = "max"
+```
+
+- `show_value`: shows or hides the numeric value label.
+- `segments`: adds decorative segment nodes below the track. Runtime caps this to `64`.
+- `show_sublabels`: shows a min/max label row below the track.
+- `sublabel_min`, `sublabel_max`: custom min/max text. Empty values fall back to the numeric
+  slider bounds.
+
+## Card layouts
+
+Cards can opt into extra layout chrome for banner/image-row themes:
+
+```toml
+[[widgets.cards]]
+kind = "banner"
+layout = "banner" # default | banner | image-row
+title = "Intel"
+subtitle = "No active alert"
+carousel_dots = 4
+carousel_arrows = true
+```
+
+- `layout = "default"` keeps the normal title/body card.
+- `layout = "banner"` adds a media/chrome slot for image-heavy banner styling.
+- `layout = "image-row"` adds the same media slot for row-style card art.
+- `carousel_dots` adds decorative dot nodes, capped to `12`.
+- `carousel_arrows` shows non-interactive previous/next chrome for theme parity.
 
 ## Customization model
 

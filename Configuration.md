@@ -108,6 +108,8 @@ command fields, helper-script examples, and default command backends.
 - `action_row_visible`: show or hide the compact utility action row below the header.
 - `notification_section_visible`: wrap the notification list in a titled card-like section.
 - `notification_list_expand`: let the notification list consume remaining vertical panel space.
+- `notification_metadata_visible`: show optional metadata lanes on panel notification cards.
+- `notification_thumbnails_visible`: show optional image thumbnails on panel notification cards.
 - `clear_button_placement`: `action-row`, `notification-header`, or `hidden`.
 - `quick_actions_label`: heading above toggle buttons. Empty hides the heading.
 - `system_status_label`: heading above stat cards. Empty hides the heading.
@@ -115,8 +117,32 @@ command fields, helper-script examples, and default command backends.
 - `clear_label`: label for the clear-all action.
 - `footer_label`: optional passive footer text. Empty hides the footer.
   It is not clickable; use a custom toggle with `toggle_cmd` for user-defined actions.
+- `section_order`: top-to-bottom panel body order using `widgets`, `notifications`.
+  Use `["notifications", "widgets"]` for layouts that place controls below the feed.
 - `widget_order`: top-to-bottom section order using `sliders`, `media`, `toggles`, `stats`, `cards`.
+- `action_order`: left-to-right header action order using `widgets`, `dnd`, `clear`, `search`.
+- `focus_action`, `dnd_action`, `clear_action`, `search_action`, `close_action`: per-action
+  label/icon/tooltip/icon-only settings.
 - `[panel.margin]`: margins in logical pixels.
+
+Action customization example:
+
+```toml
+[panel]
+action_order = ["search", "widgets", "dnd", "clear"]
+
+[panel.focus_action]
+label = "Tools"
+icon = "applications-system-symbolic"
+tooltip = "Toggle widget visibility"
+icon_only = false
+
+[panel.search_action]
+label = "Find"
+icon = "system-search-symbolic"
+tooltip = "Toggle search"
+icon_only = true
+```
 
 Width behavior notes:
 - A smaller `panel.width` request does not force the panel narrower than its current natural width
@@ -143,13 +169,17 @@ Defaults:
 - `action_row_visible = true`
 - `notification_section_visible = false`
 - `notification_list_expand = true`
+- `notification_metadata_visible = false`
+- `notification_thumbnails_visible = false`
 - `clear_button_placement = "action-row"`
 - `quick_actions_label = ""`
 - `system_status_label = ""`
 - `recent_notifications_label = "Notifications"`
 - `clear_label = "Clear"`
 - `footer_label = ""`
+- `section_order = ["widgets", "notifications"]`
 - `widget_order = ["sliders", "media", "toggles", "stats", "cards"]`
+- `action_order = ["widgets", "dnd", "clear", "search"]`
 
 Section titles:
 - `quick_actions_label` titles the toggle section.

@@ -181,7 +181,13 @@ Panel shell and header:
 - `.unixnotis-panel-title`
 - `.unixnotis-panel-subtitle`
 - `.unixnotis-panel-count`
+- `.unixnotis-panel-body-stack`
+- `.unixnotis-panel-edge-top`, `.unixnotis-panel-edge-bottom`
+- `.unixnotis-panel-rail-left`, `.unixnotis-panel-rail-right`
 - `.unixnotis-panel-search`
+- `.unixnotis-panel-search-shell`
+- `.unixnotis-panel-search-accent`
+- `.unixnotis-panel-search-star`
 - `.unixnotis-panel-action`
 - `.unixnotis-section-header`
 - `.unixnotis-recent-section`
@@ -256,6 +262,7 @@ Panel shell and panel action hooks:
 - `.unixnotis-panel-action-content`
 - `.unixnotis-panel-action-glyph`
 - `.unixnotis-panel-action-label`
+- `.unixnotis-panel-action-label-hidden`
 - `.unixnotis-panel-action-focus`
 - `.unixnotis-panel-action-primary`
 - `.unixnotis-panel-action-muted`
@@ -265,10 +272,39 @@ Panel shell and panel action hooks:
 - `.unixnotis-panel-action-icon`
 
 Panel card hooks:
+- `.unixnotis-panel-card-header`
+- `.unixnotis-panel-card-text`
+- `.unixnotis-panel-card-meta-top`
+- `.unixnotis-panel-card-meta-label`
+- `.unixnotis-panel-card-time-badge`
+- `.unixnotis-panel-card-footer`
+- `.unixnotis-panel-card-footer-left`
+- `.unixnotis-panel-card-footer-right`
+- `.unixnotis-panel-card-thumbnail`
 - `.unixnotis-panel-card-has-actions`
 - `.unixnotis-panel-card-no-actions`
 - `.unixnotis-panel-card-has-body`
 - `.unixnotis-panel-card-has-summary`
+- `.unixnotis-panel-card-has-thumbnail`
+- `.unixnotis-panel-card-no-thumbnail`
+
+Slider hooks:
+- `.unixnotis-quick-slider-stack`
+- `.unixnotis-quick-slider-segments`
+- `.unixnotis-quick-slider-segment`
+- `.unixnotis-quick-slider-sublabel-row`
+- `.unixnotis-quick-slider-sublabel-min`
+- `.unixnotis-quick-slider-sublabel-max`
+
+Info card layout hooks:
+- `.unixnotis-info-card-banner`
+- `.unixnotis-info-card-image-row`
+- `.unixnotis-info-media`
+- `.unixnotis-info-chrome`
+- `.unixnotis-info-dots`
+- `.unixnotis-info-dot`
+- `.unixnotis-info-nav-prev`
+- `.unixnotis-info-nav-next`
 
 Toggle hooks:
 - `.unixnotis-toggle-grid`
