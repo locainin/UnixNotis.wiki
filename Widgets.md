@@ -17,6 +17,10 @@ just a small UI shell around a command, built-in reader, or GTK card.
 Widgets with `watch_cmd` can update based on events and reduce polling. When a watch
 command is missing or fails, the widget falls back to polling.
 
+Runtime leaves `0` disabled. Non-zero fast intervals are clamped to `100..=60000` ms. The slow
+interval is capped at `120000` ms and is raised when needed so it never becomes lower than the fast
+interval.
+
 ## Widget order
 
 Default top-to-bottom order:
@@ -285,6 +289,15 @@ refresh. If no watcher is configured, UnixNotis falls back to polling.
 nmcli monitor
 ```
 
+Known stock watchers have extra noise filtering:
+- `pactl subscribe` refreshes on sink/server events and ignores unrelated PulseAudio activity
+- `nmcli monitor` startup status lines are ignored
+- `udevadm monitor` startup banner lines are ignored
+- `dbus-monitor` ignores the monitor process's own startup bus-name lifecycle messages
+
+Custom watch commands do not need to follow those exact formats. They only need to print a line
+when a refresh is useful.
+
 The same pattern works for stats and cards. Stats should print a short single-line value. Cards can
 print multiple lines.
 
@@ -335,13 +348,23 @@ min_height = 72
 ## Shipped defaults
 
 Default slider backends:
-- Volume: `wpctl` (PipeWire/WirePlumber)
-- Brightness: `brightnessctl`
+- Volume: `wpctl get-volume @DEFAULT_AUDIO_SINK@`,
+  `wpctl set-volume @DEFAULT_AUDIO_SINK@ {value}%`,
+  `wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle`
+- Volume fallback for untouched stock config: `pactl get-sink-volume @DEFAULT_SINK@`,
+  `pactl get-sink-mute @DEFAULT_SINK@`,
+  `pactl set-sink-volume @DEFAULT_SINK@ {value}%`,
+  `pactl set-sink-mute @DEFAULT_SINK@ toggle`,
+  `pactl subscribe`
+- Brightness: `brightnessctl -m`, `brightnessctl s {value}%`
 
 Default toggles:
-- Wi-Fi: `nmcli`
-- Bluetooth: `bluetoothctl` (watch: `dbus-monitor`)
-- Airplane: `rfkill` (watch: `udevadm`)
+- Wi-Fi: `nmcli radio wifi`, `nmcli radio wifi on`, `nmcli radio wifi off`,
+  watch `nmcli -t monitor`
+- Bluetooth: `bluetoothctl show`, `bluetoothctl power on`, `bluetoothctl power off`,
+  watch `dbus-monitor --system type=signal,sender=org.bluez`
+- Airplane: state is read through `rfkill list all` and an `awk` check, actions are
+  `rfkill block all` and `rfkill unblock all`, watch `udevadm monitor --udev --subsystem-match=rfkill`
 - Night: enabled by default through shipped config-local helper scripts.
   Replace those script commands when a setup needs a different backend policy.
   The helper chooses an already-running backend first, otherwise the first installed backend in
@@ -360,6 +383,13 @@ Default cards:
 Runtime backend handling:
 - Wi-Fi, Bluetooth, and Airplane are config-owned. UnixNotis runs the commands configured in
   `config.toml` and does not rewrite them at runtime.
+- Volume starts with `wpctl`. If stock volume commands are still untouched and `wpctl` is missing,
+  UnixNotis can migrate that stock setup to `pactl`; custom volume commands are left alone.
+- A stock volume widget gets `pactl subscribe` as the watcher when `pactl` is available and no
+  custom watcher was set.
+- The old `wpctl subscribe` watcher is removed because it is not part of the `wpctl` CLI.
+- Brightness uses `brightnessctl -m`; the legacy `brightnessctl -w` watcher is removed because
+  `brightnessctl` does not provide a reliable watch mode.
 - Night is config-owned. UnixNotis does not choose a Night backend at runtime.
 - When the default Night toggle points at `scripts/unixnotis-blue-light-*`, center startup and
   the installer ensure those shipped helper files exist under the config directory.
@@ -373,6 +403,15 @@ Runtime backend handling:
 - Commands containing shell syntax are run through `sh -c`.
 - Simple commands are faster and avoid shell overhead.
 
+Simple commands can still use quoted arguments and leading environment assignments:
+
+```toml
+cmd = "LC_ALL=C scripts/cpu-temp --short"
+```
+
+Shell mode is used when the command contains shell metacharacters such as pipes, redirects,
+variable expansion, command substitution, globs, brackets, braces, or `~`.
+
 When a pipeline is required, use an explicit shell command:
 
 ```toml
@@ -384,6 +423,9 @@ If that pipeline uses a config-local script, include the config directory explic
 ```toml
 cmd = "sh -c '${XDG_CONFIG_HOME:-$HOME/.config}/unixnotis/scripts/cpu-temp | awk \"{ print $1 }\"'"
 ```
+
+Plugin `command` fields are stricter than normal widget commands. They must be simple shell-free
+commands and are disabled at runtime when shell syntax is present.
 
 ## Slider widgets
 
@@ -408,6 +450,11 @@ parse_mode = "auto" # auto | percent | ratio
 Notes:
 - `{value}` is replaced with the slider value.
 - `parse_mode = "ratio"` treats `0.0..=1.0` output as a percentage.
+- `parse_mode = "percent"` treats command output as a direct percent value.
+- `parse_mode = "auto"` uses the shared parser for common `wpctl`, `pactl`, and `brightnessctl`
+  output shapes.
+- `segments` is capped at `64`.
+- `sublabel_min` and `sublabel_max` are trimmed and capped at `32` characters.
 - Runtime watcher backfill only applies to stock `wpctl` volume defaults or the legacy
   `wpctl subscribe` watcher. Custom slider commands remain config-owned.
 
@@ -612,6 +659,11 @@ Security/runtime notes:
 - Plugin commands must be simple commands (no shell metacharacters, no `sh -c`).
 - Invalid plugin configs are disabled at runtime with a warning.
 - Oversized payloads, invalid JSON, and version mismatches are rejected.
+- `timeout_ms` is clamped to `100..=30000`; `0` resets to the default `2000`.
+- `max_output_bytes` is clamped to `128..=131072`; `0` resets to the default `16384`.
+- Stat plugin text is trimmed and capped at `256` characters.
+- Card plugin title overrides are trimmed and capped at `64` characters.
+- Card plugin body text is trimmed and capped at `4096` characters.
 
 ### Stat plugin payload (v1)
 

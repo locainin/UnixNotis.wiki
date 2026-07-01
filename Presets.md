@@ -24,6 +24,13 @@ noticenterctl preset import name.unixnotis
 If the file name is missing the `.unixnotis` extension, `noticenterctl` prompts
 to append it in interactive shells.
 
+Bundle layout:
+- `manifest.toml` at the archive root
+- payload files under `payload/`
+
+The manifest stores the format version, bundle name, export time, `noticenterctl` version, asset
+and script flags, and an exact file list with sizes. Current preset format version: `1`.
+
 ## Export
 
 `preset export` reads the active UnixNotis config tree and writes one shareable
@@ -78,15 +85,17 @@ It checks for:
 
 - theme paths outside the UnixNotis config root
 - explicit command paths outside the UnixNotis config root
-- host-specific command paths such as `/home/<user>/.config/unixnotis/scripts/foo`
+- host-specific command paths such as `$HOME/.config/unixnotis/scripts/foo`
 - CSS asset references that point outside the UnixNotis config root
+- host-specific paths inside bundled script text
+- remote CSS asset URLs
 
 If export finds a host-specific command path that still lives under the config
 root, it offers to rewrite the bundled `config.toml` to a config-root-relative
 path such as:
 
 ```txt
-/home/alice/.config/unixnotis/scripts/unixnotis-thermal-stat
+$HOME/.config/unixnotis/scripts/unixnotis-thermal-stat
 ```
 
 to:
@@ -98,9 +107,20 @@ scripts/unixnotis-thermal-stat
 This rewrite is applied to the exported bundle only. The live local config is
 not modified.
 
-If export finds CSS asset references outside the config root, it prints the
-offending CSS file and asset reference and asks whether export should continue.
-Non-interactive runs fail closed instead of silently continuing.
+If export finds host-specific CSS asset references that point back inside the UnixNotis config
+root, it offers to rewrite them relative to the stylesheet in the bundled copy. If export finds
+CSS asset references outside the config root or remote URLs, it prints the offending CSS file and
+asset reference and asks whether export should continue. Non-interactive runs fail closed instead
+of silently continuing.
+
+Bundled UTF-8 files under `scripts/` are also scanned for host-local config-root paths and
+`file://` references. When confirmed, those references are rewritten in the exported copy to:
+
+```sh
+${XDG_CONFIG_HOME:-$HOME/.config}/unixnotis
+```
+
+Binary or non-UTF-8 script helpers are left untouched instead of being rewritten.
 
 ## Inspect
 
@@ -192,10 +212,13 @@ Checks include:
 
 - archive path traversal
 - duplicate payload entries
+- missing `config.toml`
 - symlink escape paths
+- symlink ancestors in the target config root
 - theme paths outside the config root
 - command paths outside the config root
 - special permission bits in bundle payload files
+- absolute or parent-traversing `--except` paths
 
 Import also warns before writing if bundled CSS points to assets outside the
 UnixNotis config root or uses remote URLs. Interactive runs can confirm and
@@ -206,7 +229,8 @@ shows a trust review flow.
 
 Executable content means:
 
-- command-bearing config fields such as `cmd`, `command`, `get_cmd`, `set_cmd`, `watch_cmd`, and related toggle/state command fields
+- command-bearing config fields such as `cmd`, `command`, `get_cmd`, `set_cmd`, `toggle_cmd`,
+  `watch_cmd`, `state_cmd`, `on_cmd`, and `off_cmd`
 - bundled files under `scripts/`
 - bundled files with execute bits set
 
@@ -227,6 +251,9 @@ noticenterctl css-check
 
 That makes broken shared themes visible immediately instead of waiting until the
 panel or popups are opened later.
+
+Import writes are staged. If post-import config validation fails, UnixNotis rolls back the files it
+just wrote. Backups are finalized only after the staged import is ready to commit.
 
 ## Path rules for `--except`
 

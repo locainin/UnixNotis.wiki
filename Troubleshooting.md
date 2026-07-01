@@ -1,11 +1,35 @@
 # Troubleshooting
 
+## Validate config without opening the UI
+
+Use the daemon check path when the config may be broken:
+
+```sh
+unixnotis-daemon --check
+unixnotis-daemon --config "$HOME/.config/unixnotis-alt/config.toml" --check
+```
+
+`--check` loads and sanitizes the config, then exits before Wayland detection and D-Bus ownership.
+This is the fastest way to separate config problems from compositor or service-manager problems.
+
 ## Panel fails to open
 
 - Confirm the session type is Wayland: `echo $XDG_SESSION_TYPE`.
 - Confirm GTK4 + gtk4-layer-shell are installed.
 - Confirm the compositor allows layer-shell surfaces.
 - Run `noticenterctl open-panel --debug info` and review logs.
+- If `noticenterctl open-panel` reports that `unixnotis-center` is unavailable, restart the daemon
+  or inspect the selected user service. The daemon only sends panel requests after the center marks
+  itself ready.
+
+## Daemon says Wayland is not detected
+
+- Run from the target Wayland session when possible.
+- `WAYLAND_DISPLAY` must point at a real socket under `XDG_RUNTIME_DIR`.
+- If `WAYLAND_DISPLAY` is unset, the daemon scans `XDG_RUNTIME_DIR` for `wayland-*` sockets for a
+  short startup window and prefers `wayland-0`.
+- If `XDG_SESSION_TYPE` is set to a non-Wayland value, startup fails instead of guessing.
+- Use `unixnotis-daemon --check` when only config validation is needed.
 
 ## Panel looks too large on laptop screens
 
@@ -110,9 +134,33 @@
 
 ## Popups missing or delayed
 
-- Confirm the daemon is running: `systemctl --user status unixnotis-daemon`.
+- Confirm the daemon is running with the selected service manager:
+  - `systemctl --user status unixnotis-daemon.service`
+  - `dinitctl --user status unixnotis-daemon`
+  - `sv status "$HOME/.config/service/unixnotis-daemon"`
+  - `s6-rc -l "${UNIXNOTIS_S6RC_LIVE_DIR:-/run/$USER/s6-rc}" -a list | grep unixnotis-daemon`
 - Verify `popups.output` matches the compositor output name when set.
 - Ensure `inhibit.mode` is not set to `drop_all`.
+- DND still allows critical urgency popups. If only critical notifications appear, check
+  `noticenterctl dnd off`.
+- Inhibitors hide all popups. Check `noticenterctl list-inhibitors` and remove stale tokens with
+  `noticenterctl uninhibit <id>`.
+- With `inhibit.mode = "no_popups"`, notifications are still stored while popups are hidden.
+- With `inhibit.mode = "drop_all"`, incoming notifications are ignored while inhibited.
+- Rules can also suppress popups with `no_popup = true`.
+
+## Notification sound does not play
+
+- Confirm `[sound].enabled = true`.
+- Confirm at least one playback backend is available: `canberra-gtk-play`, `pw-play`, or `paplay`.
+- `canberra-gtk-play` supports both sound names and files. `pw-play` and `paplay` support files only.
+- Check whether a notification or rule is suppressing sound:
+  - notification hint `suppress-sound`
+  - rule field `silent = true`
+- `sound-file` hints and configured sound files must be local regular files, no larger than
+  `16 MiB`, with one of: `wav`, `ogg`, `oga`, `mp3`, `flac`, `m4a`, `aac`.
+- `file://` sound hints must be local paths. Remote file hosts are ignored.
+- Rapid bursts are rate-limited, so some sounds can be skipped while notifications still appear.
 
 ## Icons missing
 
@@ -130,12 +178,47 @@
 
 - Confirm required external commands are installed for the widget.
 - Prefer `watch_cmd` for event-driven widgets to reduce polling.
+- Known noisy watchers are filtered before they trigger refreshes. For example, `pactl subscribe`
+  only refreshes on sink/server events, and startup banners from `nmcli monitor`,
+  `udevadm monitor`, and `dbus-monitor` are ignored.
 - Review `refresh_interval_ms` and `refresh_interval_slow_ms` under `[widgets]`.
+- Fast non-zero refresh values below `100` ms are clamped up. A value of `0` keeps that interval
+  disabled.
+- Plugin widgets are disabled when `api_version` is unsupported, `command` is empty, the command
+  uses shell syntax, output is oversized, or JSON is invalid.
+- Normal `cmd` widgets can use shell syntax, but plugin `command` fields cannot.
 
 ## Installer permission errors
 
 - Confirm `$HOME/.local/bin` is writable.
+- Confirm the selected service artifact directory is writable.
 - Remove root-owned files created by a previous install.
+- If uninstall reports an unsafe service artifact path, inspect that path manually. UnixNotis
+  refuses to remove symlinks, special files, or unmarked service directories automatically.
+
+## Installer service-manager errors
+
+- `systemd --user` is the default. If the machine does not use systemd user services, rerun the
+  installer with `--service-manager dinit`, `--service-manager runit`, or `--service-manager s6`.
+- For repeated runs, set `UNIXNOTIS_SERVICE_MANAGER` to the chosen backend.
+- For runit, confirm `sv` and `chpst` are available and that the selected service directory is the
+  one watched by the user supervisor.
+- For dinit, confirm `dinitctl --user list` works. If install warns about `boot.d`, UnixNotis can
+  start in the current session but next-login autostart may need user dinit setup.
+- For s6, confirm `s6-rc-compile`, `s6-rc-update`, `s6-rc`, `s6-envdir`, and `s6-svstat` are
+  available. Also confirm the live root exists, or set `UNIXNOTIS_S6RC_LIVE_DIR`.
+- If session environment sync fails, run the installer from the target Wayland session. The
+  installer requires `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`.
+
+## Hyprland startup block is missing
+
+- UnixNotis updates an existing Hyprland config. If no config exists, it logs a warning and skips
+  startup edits.
+- Current Hyprland Lua config is preferred at `$XDG_CONFIG_HOME/hypr/hyprland.lua`.
+- Legacy `$XDG_CONFIG_HOME/hypr/hyprland.conf` is still supported when the Lua file is absent.
+- If both files exist, check `hyprland.lua` first.
+- Uninstall removes only the managed UnixNotis block. User-managed `exec-once` or `hl.exec_cmd`
+  lines are left in place.
 
 ## Restore config after a bad edit
 

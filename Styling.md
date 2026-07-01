@@ -24,6 +24,13 @@ Theme files are stored under `$XDG_CONFIG_HOME/unixnotis`:
 
 If a file is missing, a default template is created on startup.
 
+Compatibility notes:
+- `[theme].style_css` is accepted as a legacy alias for `[theme].base_css`.
+- Old setups that still have `style.css` can be migrated at startup when `base.css` is missing.
+  UnixNotis uses the old contents and then tries to rename `style.css` to `style.css.bak`.
+- `noticenterctl css-check` follows the paths configured in `config.toml`, not just the standard
+  file names above.
+
 ## Load order
 
 Panel UI:

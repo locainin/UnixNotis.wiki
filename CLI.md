@@ -7,6 +7,40 @@ Two command families are local-only and do not depend on D-Bus:
 - `css-check`
 - `preset ...`
 
+The installer has its own small CLI. It is separate from `noticenterctl`:
+
+```sh
+unixnotis-installer --service-manager systemd
+unixnotis-installer --service-manager dinit
+unixnotis-installer --service-manager runit
+unixnotis-installer --service-manager s6
+```
+
+When running from the source tree, pass installer flags after `--`:
+
+```sh
+cargo run --release -p unixnotis-installer -- --service-manager runit
+```
+
+The daemon also has a small operational CLI:
+
+```sh
+unixnotis-daemon --check
+unixnotis-daemon --config "$HOME/.config/unixnotis-alt/config.toml" --check
+unixnotis-daemon --trial --restore auto
+unixnotis-daemon --trial --restore none --yes
+```
+
+Daemon flags:
+- `--config <path>` loads a specific `config.toml` and passes it to child UIs.
+- `--check` validates configuration and exits before opening Wayland or D-Bus surfaces.
+- `--trial` temporarily takes over `org.freedesktop.Notifications`.
+- `--restore <auto|none|systemd|process>` controls how trial mode restores the previous daemon.
+- `--yes` skips the trial-mode confirmation prompt.
+- `--restore-wait-ms <ms>` controls how long trial mode waits for the previous daemon to release
+  or reacquire the notification bus name. Default: `2000`.
+- `--run-seconds <seconds>` exits after a bounded run and is intended for profiling sessions.
+
 ## Common usage
 
 ```sh
@@ -53,6 +87,8 @@ cargo run --release -p noticenterctl -- open-panel
 UNIXNOTIS_DIAGNOSTIC=1 noticenterctl open-panel --debug verbose
 ```
 
+`open-panel --debug` without a level uses `info`.
+
 For panel-open performance work, `UNIXNOTIS_PERF_PROBE=1` can be added to the same
 command. See the Performance wiki page for the profiling workflow.
 
@@ -94,6 +130,7 @@ and non-`.css` file names are also allowed and are checked too.
 The output is a grouped report instead of a flat log stream. The default order is:
 - `css-check summary`
 - `diagnostic categories`
+- `top problem files` for large reports
 - `active theme files`
 - `notes`
 - `errors`
@@ -114,6 +151,7 @@ Pipes, redirected output, `NO_COLOR`, `CLICOLOR=0`, and `TERM=dumb` stay plain t
 
 Checks include:
 - GTK parse errors
+- cached GTK parse results for unchanged active CSS files
 - duplicate selectors and duplicate properties, including nested `@media`, `@supports`, `@layer`,
   `@container`, and `@document` blocks
 - unsupported or risky GTK size expressions, especially percentage-based layout values and

@@ -6,6 +6,11 @@ This page summarizes the paths UnixNotis uses at runtime.
 
 - Config: `$XDG_CONFIG_HOME/unixnotis/config.toml`
 - Fallback: `$HOME/.config/unixnotis/config.toml`
+- Custom daemon config: `unixnotis-daemon --config "$HOME/.config/unixnotis-alt/config.toml"`
+- Child config propagation: `UNIXNOTIS_CONFIG_PATH`
+
+If `XDG_CONFIG_HOME` is unset, empty, or relative, UnixNotis falls back to `$HOME/.config`.
+Leading `~` is expanded in config paths that support it, such as sound file paths.
 
 ## Theme CSS
 
@@ -14,6 +19,11 @@ This page summarizes the paths UnixNotis uses at runtime.
 - `$XDG_CONFIG_HOME/unixnotis/popup.css` (fallback: `$HOME/.config/unixnotis/popup.css`)
 - `$XDG_CONFIG_HOME/unixnotis/widgets.css` (fallback: `$HOME/.config/unixnotis/widgets.css`)
 - `$XDG_CONFIG_HOME/unixnotis/media.css` (fallback: `$HOME/.config/unixnotis/media.css`)
+
+Legacy notes:
+- `[theme].style_css` is accepted as an alias for `[theme].base_css`.
+- If `base.css` is missing and an old non-empty `style.css` exists, startup uses the old contents
+  and tries to rename the legacy file to `style.css.bak`.
 
 ## Widget scripts
 
@@ -107,6 +117,9 @@ Installer reset rewrites bundled helper scripts as part of resetting the default
 - `$XDG_STATE_HOME/unixnotis/state.json`
 - Fallback: `$HOME/.local/state/unixnotis/state.json`
 
+This file stores persisted DND state. Writes use a temp file and rename so partially written state
+does not replace the last good value.
+
 ## Binaries (installer)
 
 - `$HOME/.local/bin/unixnotis-daemon`
@@ -114,8 +127,119 @@ Installer reset rewrites bundled helper scripts as part of resetting the default
 - `$HOME/.local/bin/unixnotis-popups`
 - `$HOME/.local/bin/noticenterctl`
 
-## Systemd user unit
+## Shell startup files
 
-The installer manages the user service. Unit files are stored under:
-- `$XDG_CONFIG_HOME/systemd/user/`
+The installer may add a managed PATH block to:
+
+- `$HOME/.zshrc` when the current shell is zsh
+- `$HOME/.bashrc` when the current shell is bash
+- `$HOME/.profile` as the fallback file
+
+Managed block:
+
+```sh
+# unixnotis-installer path entry
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The installer detects the marker or an existing PATH entry before writing, so repeated runs should
+not duplicate this block.
+
+## Build acceleration files
+
+When enabled after install, build acceleration writes repository-local files:
+
+- `.cargo/config.toml`
+- `.cargo/unixnotis-rustc-wrapper.sh`
+
+These files live in the source tree, not in the user config directory. Delete both files to disable
+the local build wrapper.
+
+## Service manager artifacts
+
+The installer manages one selected user-service backend at a time. `systemd --user` is
+the default.
+
+### systemd
+
+- Unit directory: `$XDG_CONFIG_HOME/systemd/user/`
 - Fallback: `$HOME/.config/systemd/user/`
+- Unit file: `unixnotis-daemon.service`
+
+### dinit
+
+- Service directory: `$XDG_CONFIG_HOME/dinit.d/`
+- Fallback: `$HOME/.config/dinit.d/`
+- Service file: `unixnotis-daemon`
+- Enablement link: `boot.d/unixnotis-daemon`
+
+### runit
+
+Root selection order:
+
+1. `UNIXNOTIS_RUNIT_SERVICE_DIR`
+2. `SVDIR`
+3. `$HOME/.config/service`
+
+Service directory:
+
+```sh
+$RUNIT_ROOT/unixnotis-daemon/
+```
+
+The directory contains a generated `run` script and a `.unixnotis-managed` marker. The marker
+is required before UnixNotis will recursively remove the service directory on uninstall.
+
+### s6
+
+Data/source root selection:
+
+1. `UNIXNOTIS_S6_DATA_DIR`
+2. `$HOME/.local/share/s6`
+
+Live root selection:
+
+1. `UNIXNOTIS_S6RC_LIVE_DIR`
+2. `/run/$USER/s6-rc` when it exists
+3. `/tmp/$USER/s6-rc` when it exists
+4. `$S6_DATA_ROOT/rc/live` when it exists
+
+UnixNotis writes local s6-rc source under the data root, compiles a local database, and updates
+the live user database when the service artifacts change.
+
+## Hyprland bootstrap
+
+Install updates the active Hyprland startup file when it exists:
+
+- Preferred Lua config: `$XDG_CONFIG_HOME/hypr/hyprland.lua`
+- Lua fallback: `$HOME/.config/hypr/hyprland.lua`
+- Legacy config: `$XDG_CONFIG_HOME/hypr/hyprland.conf`
+- Legacy fallback: `$HOME/.config/hypr/hyprland.conf`
+
+If both Lua and legacy configs exist, UnixNotis targets `hyprland.lua`. Uninstall scans both
+formats and removes only the managed UnixNotis block.
+
+## Installer environment overrides
+
+- `UNIXNOTIS_SERVICE_MANAGER`: selects `systemd`, `dinit`, `runit`, or `s6`.
+- `UNIXNOTIS_REPO_ROOT`: source tree root for installer runs launched outside the repo.
+- `UNIXNOTIS_RUNIT_SERVICE_DIR`: explicit runit service root.
+- `UNIXNOTIS_S6_DATA_DIR`: explicit s6 data/source root.
+- `UNIXNOTIS_S6RC_LIVE_DIR`: explicit s6 live root.
+
+## Sound files
+
+Configured sound paths resolve as follows:
+
+- absolute paths are used as-is
+- leading `~` expands to `$HOME`
+- relative `default_file` and `default_dir` values resolve from the UnixNotis config directory
+
+Supported audio file extensions:
+- `wav`
+- `ogg`
+- `oga`
+- `mp3`
+- `flac`
+- `m4a`
+- `aac`

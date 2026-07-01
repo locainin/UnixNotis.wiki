@@ -13,6 +13,16 @@ Long-running `watch_cmd` entries (for volume, Wi-Fi, Bluetooth, rfkill) update w
 on events and reduce polling. When a watch command is unavailable, the widget falls
 back to polling.
 
+UnixNotis also filters known watcher startup noise before it triggers a refresh:
+
+- `pactl subscribe` refreshes only on sink and server events
+- `nmcli monitor` startup status lines are ignored
+- `udevadm monitor` banner lines are ignored
+- `dbus-monitor` ignores its own startup `NameAcquired`/`NameLost` chatter
+
+Custom watch commands should print a line only when the widget should refresh. Bursty output is
+debounced before it reaches GTK.
+
 ## Media marquee cost
 
 Long media titles scroll with a marquee effect, which triggers periodic redraws.
@@ -89,10 +99,55 @@ The probe is useful for spotting:
 Use it alongside `perf`, `flamegraph`, or repeated branch-to-branch runs when
 tracking down CPU usage during animated panel opens.
 
+## CSS validation cost
+
+`noticenterctl css-check` caches GTK parse results for unchanged active CSS files. The lint,
+runtime, and geometry checks still run so stale warnings do not survive config edits, but repeated
+theme validation should avoid reparsing files that did not change.
+
 ## Prefer simple commands
 
 Simple commands run directly and avoid shell overhead. Use `sh -c` only when a pipeline
 is required.
+
+Normal widget commands may use shell syntax when they need it. Plugin commands are intentionally
+stricter and must stay shell-free, so plugins should move branching or pipelines into a script file.
+
+## Sound bursts
+
+Notification sound playback is bounded:
+
+- playback requests have a short cooldown
+- at most two sound commands run at once
+- sound child processes time out after three seconds
+
+This keeps notification storms from turning into unbounded process fanout. If every notification
+does not make a sound during a burst, that is usually the limiter doing its job.
+
+## Notification payload bounds
+
+The daemon bounds untrusted notification content before storing it:
+
+- action rows are capped at `8` action pairs
+- body text is capped at `16 KiB`
+- summaries, categories, action labels, and hints are also capped
+- very long unbroken tokens are folded to avoid layout spikes
+- raw image payloads are capped and large list/history views avoid carrying raw image buffers
+
+These limits are meant to keep popup and panel rendering predictable under noisy applications.
+
+## UI child supervision
+
+`unixnotis-daemon` starts `unixnotis-center` and `unixnotis-popups` as supervised child processes.
+If a UI child exits, the daemon restarts it with backoff:
+
+- first restart delay: `250` ms
+- maximum restart delay: `5000` ms
+- a child that runs for at least `30` seconds resets the backoff
+
+The daemon prefers sibling binaries next to `unixnotis-daemon`, then falls back to `PATH`.
+When the daemon was launched with `--config`, the same config path is passed to child UIs through
+`UNIXNOTIS_CONFIG_PATH`.
 
 ## Disable unused widgets
 

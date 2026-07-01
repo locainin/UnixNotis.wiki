@@ -16,11 +16,44 @@ Runtime sanitization clamps out-of-range values to safe limits.
 Some layout values are also clamped at runtime. For example, the panel keeps a minimum
 usable width even if `config.toml` asks for something smaller.
 
+The daemon also accepts a custom config path:
+
+```sh
+unixnotis-daemon --config "$HOME/.config/unixnotis-alt/config.toml"
+```
+
+When a custom config is used, the daemon passes that path to `unixnotis-center` and
+`unixnotis-popups` through `UNIXNOTIS_CONFIG_PATH`. Normal user config should still live under
+the XDG config directory unless a test or temporary profile needs a separate file.
+
 ## Reload behavior
 
 - The daemon, panel, and popup UIs watch for config changes.
 - Updates are applied without restarting the service.
 - Reload failures keep the previous valid configuration.
+
+## Runtime bounds
+
+Out-of-range values are sanitized before the daemon and UI use them:
+
+- non-zero widget refresh intervals are clamped to `100..=60000` ms for the fast interval and
+  up to `120000` ms for the slow interval; `0` keeps that interval disabled
+- `refresh_interval_slow_ms` is never allowed to be lower than `refresh_interval_ms`
+- `panel.width` is capped at `4096` logical pixels and also has a runtime minimum
+- `panel.height` is capped at `100` percent, and `height_override` is capped at `4096` pixels
+- `popups.width` is capped at `2048` logical pixels
+- popup spacing is capped at `256`; margins are capped at `512`
+- history is capped at `5000` saved entries and `12` active entries
+- grid columns are clamped to `1..=8`
+- widget card/stat `min_height` and media `card_height_px` are capped at `2048`
+- media artwork is capped at `512` pixels
+- media `title_char_limit` is clamped to `1..=256`
+- media `text_width_floor_px` is clamped to `48..=2048`
+- `border_width` is capped at `16`; `card_radius` is capped at `64`
+- theme alpha values are clamped to `0.0..=1.0`
+
+Invalid zero or negative dimensions usually reset to the default before clamping. Optional
+`height_override` is removed when it is zero or negative.
 
 ## Minimal example
 
@@ -207,10 +240,30 @@ Height behavior notes:
 - `output`: optional Wayland output name.
 - `[popups.margin]`: margins in logical pixels.
 
+Defaults:
+- `anchor = "top-right"`
+- `width = 360`
+- `spacing = 12`
+- `max_visible = 4`
+- `default_timeout_ms = 5000`
+- `critical_timeout_ms = none`
+- `allow_click_through = false`
+
+Expiration behavior:
+- a notification timeout of `0` means never expire
+- a positive notification timeout is used as milliseconds
+- a negative notification timeout asks UnixNotis to use config defaults
+- normal and low urgency use `default_timeout_ms`
+- critical urgency uses `critical_timeout_ms`; if it is unset, critical notifications do not
+  auto-expire
+- resident notifications never auto-expire
+
 ### [history]
 - `max_entries`: history capacity.
 - `max_active`: active list capacity.
   Runtime clamps this to `12` so the panel and popup stack stay bounded under bursts.
+  It is also capped to `max_entries`; setting `max_entries = 0` disables history and makes the
+  active list drain immediately.
 - `transient_to_history`: includes transient notifications in history.
 
 Defaults:
@@ -267,6 +320,8 @@ Defaults:
 Defaults:
 - `browser_tokens` includes common desktop browsers (Firefox, Chromium, Chrome, Brave, Vivaldi,
   Edge, Opera, Epiphany, Midori, Zen, Librewolf, Waterfox, Floorp).
+- `denylist = ["playerctld"]`.
+- `allowlist = []`.
 - `layout = "carousel"`.
 - `title_char_limit = 32`.
 - `show_source = true`.
@@ -311,6 +366,11 @@ Notes:
 - Browser players with the same PID or same track metadata are collapsed into one entry.
 - The source label and player counter still respect the single-player flags, so those labels can be
   hidden on single-player setups without changing multi-player behavior.
+- `allowlist` and `denylist` also accept the legacy aliases `whitelist` and `blacklist`.
+- `allowlist`, `denylist`, and `browser_tokens` are trimmed, lowercased, deduplicated, and stripped
+  of empty entries during sanitization.
+- `source_aliases` keys are lowercased and empty or duplicate-normalized aliases are ignored.
+- Manual `show_* = false` settings win over layout defaults and hide that region completely.
 
 Example:
 
@@ -344,6 +404,30 @@ remote_art_policy = "browsers_too"
 - `default_file`: sound file path (relative to config dir when not absolute).
 - `default_dir`: directory containing sound files.
 
+Defaults:
+- `enabled = true`
+- `default_name = "message-new-instant"`
+- `default_file = none`
+- `default_dir = none`
+
+Sound source order:
+- notification `sound-file` hint
+- notification `sound-name` hint
+- configured `default_file`
+- first supported file in `default_dir`, sorted by file name
+- configured `default_name`
+
+Supported file extensions are `wav`, `ogg`, `oga`, `mp3`, `flac`, `m4a`, and `aac`. Sound files
+must be regular files and are ignored when larger than `16 MiB`.
+
+Backends are detected once at daemon startup:
+- `canberra-gtk-play`: supports sound names and files
+- `pw-play`: supports files only
+- `paplay`: supports files only
+
+Playback is skipped when `[sound].enabled = false`, when a notification has `suppress-sound`, when
+a rule sets `silent = true`, or when bursts arrive faster than the built-in sound cooldown.
+
 ### [theme]
 Theme CSS file names resolve relative to the config directory. Alpha values are clamped to
 `0.0..=1.0` and dimensions are clamped to safe ranges.
@@ -353,14 +437,32 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
   Relative paths resolve from the config directory. Absolute paths are also allowed
 - Active theme files do not have to end in `.css`, but using the standard names keeps output and
   troubleshooting easier to follow
+- `style_css` is accepted as a legacy alias for `base_css`
+- legacy `style.css` is migrated to `style.css.bak` when `base.css` is missing and the old file is
+  non-empty
 - `border_width`: card/control border thickness.
 - `card_radius`: card corner radius.
 - `surface_alpha`, `surface_strong_alpha`, `card_alpha`.
 - `shadow_soft_alpha`, `shadow_strong_alpha`.
 
+Defaults:
+- `base_css = "base.css"`
+- `popup_css = "popup.css"`
+- `panel_css = "panel.css"`
+- `widgets_css = "widgets.css"`
+- `media_css = "media.css"`
+- `border_width = 1`
+- `card_radius = 22`
+- `surface_alpha = 0.88`
+- `surface_strong_alpha = 0.96`
+- `card_alpha = 0.94`
+- `shadow_soft_alpha = 0.30`
+- `shadow_strong_alpha = 0.64`
+
 Theme behavior notes:
 - existing themes still work through the legacy GTK color path
 - GTK runtimes with custom property support can use additive `--unixnotis-*` custom properties
+- the installer reports modern GTK CSS support as available on GTK 4.16+
 - those runtime values stay aligned with the `[theme]` config knobs instead of forcing
   theme authors to duplicate the same numbers by hand
 - shared hook classes are available on panel cards, popup cards, and media cards for
@@ -385,6 +487,8 @@ Theme path notes:
 - `card_columns`: fixed info-card grid column count. Default: `2`.
 - `refresh_interval_ms`: base refresh interval for widget polling.
 - `refresh_interval_slow_ms`: slower interval used during stable periods.
+- `watch_cmd`: optional per-widget event command. Known stock watchers filter startup/noise output
+  before refreshing; custom watchers refresh when they print a non-empty line.
 - `[[widgets.stats]].plugin`: optional external plugin for stat values.
 - `[[widgets.cards]].plugin`: optional external plugin for card content.
 

@@ -1,9 +1,14 @@
 # Home
 
-Welcome to the UnixNotis wiki!
+Welcome to the UnixNotis wiki.
 
 UnixNotis is a Wayland-first notification system with a D-Bus daemon, a control-center
-panel, and toast popups. This wiki mirrors the layout used by Waybar’s documentation.
+panel, toast popups, shareable presets, and installer-managed startup. The default
+install path targets `systemd --user`, with newer user-service backends available for
+dinit, runit, and s6 setups.
+
+This wiki is written as user documentation. It focuses on how to install, configure,
+style, troubleshoot, and share a UnixNotis setup.
 
 ## New to UnixNotis?
 

@@ -18,9 +18,28 @@ All matches are case-insensitive substring matches.
 - `resident`: force resident flag.
 - `transient`: force transient flag.
 
+Urgency values accept either strings or numbers:
+
+- `low` or `0`
+- `normal` or `1`
+- `critical` or `2`
+
+Invalid urgency values make config loading fail instead of being guessed.
+
 ## Order
 
 Rules are evaluated in order. Later rules can override earlier ones.
+
+Rules are applied after the notification payload has been sanitized and before popup, sound, and
+expiration decisions are made. That means a rule can:
+
+- silence a notification before sound playback
+- suppress a popup while still allowing history storage
+- force critical urgency before DND popup filtering runs
+- change timeout behavior for matching notifications
+
+Dismissed notifications are not archived. Transient notifications are archived only when
+`[history].transient_to_history = true`, even if a rule marks the notification transient.
 
 ## Examples
 
@@ -37,4 +56,3 @@ summary = "alert"
 force_urgency = "critical"
 expire_timeout_ms = 10000
 ```
-
