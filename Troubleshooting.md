@@ -165,6 +165,11 @@ This is the fastest way to separate config problems from compositor or service-m
 ## Icons missing
 
 - Confirm icon themes are installed (`hicolor` is required).
+- For widget icons, keep theme names in `icon` and local files in `icon_asset`.
+- Confirm `icon_asset` paths are relative to the UnixNotis config directory, for example
+  `assets/ram.svg`.
+- Widget icon assets must be regular, non-executable SVG/PNG/WebP/JPG/JPEG files no larger than
+  2 MiB. Invalid widget assets fall back to the configured `icon` theme name.
 - Confirm notification image hints contain valid paths.
 - Popup file-backed icons are normalized to the popup icon target size, so oversized source files
   should not render giant icons.

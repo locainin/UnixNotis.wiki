@@ -253,6 +253,52 @@ Prefer simple commands when possible. Use scripts when behavior needs branching,
 state files, environment setup, or backend detection. Scripts keep `config.toml` readable and make
 custom widgets easier to test outside UnixNotis.
 
+## Widget icons
+
+Toggle, stat, and card widgets support two icon fields:
+
+- `icon`: GTK icon theme name, such as `drive-harddisk-symbolic`.
+- `icon_asset`: optional file under the UnixNotis config directory.
+
+When both are set, `icon_asset` is tried first. If the file is missing or fails validation,
+UnixNotis logs a warning and falls back to `icon`. This keeps shared configs portable while still
+allowing custom local artwork.
+
+```toml
+[[widgets.stats]]
+kind = "ram"
+label = "RAM"
+icon = "drive-harddisk-symbolic"
+icon_asset = "assets/ram.svg"
+cmd = "builtin:memory"
+```
+
+`icon_asset` rules:
+
+- Paths are relative to the UnixNotis config directory.
+- Allowed file types: SVG, PNG, WebP, JPG, and JPEG.
+- Files must be regular, non-executable, and no larger than 2 MiB.
+- Symlink escapes are rejected.
+- Absolute paths, parent traversal, `file://` paths, and remote URLs are rejected.
+
+Good examples:
+
+```toml
+icon_asset = "assets/ram.svg"
+icon_asset = "icons/hud/memory.png"
+```
+
+Rejected examples:
+
+```toml
+icon_asset = "../ram.svg"
+icon_asset = "/home/user/Pictures/ram.svg"
+icon_asset = "file:///tmp/ram.svg"
+icon_asset = "https://example.com/ram.svg"
+```
+
+Do not put asset paths in `icon`. That field is only for icon theme names.
+
 ## Widget scripts
 
 Simple path-like command programs resolve from the UnixNotis config directory. A command such as
@@ -306,12 +352,14 @@ print multiple lines.
 kind = "disk"
 label = "Disk"
 icon = "drive-harddisk-symbolic"
+icon_asset = "assets/disk.svg"
 cmd = "scripts/disk-usage"
 
 [[widgets.cards]]
 kind = "notes"
 title = "Notes"
 icon = "text-x-generic-symbolic"
+icon_asset = "assets/notes.png"
 cmd = "scripts/panel-notes"
 monospace = true
 ```
@@ -328,6 +376,7 @@ Example custom toggle:
 kind = "vpn"
 label = "VPN"
 icon = "network-vpn-symbolic"
+icon_asset = "assets/vpn.svg"
 state_cmd = "scripts/vpn-state"
 on_cmd = "scripts/vpn-on"
 off_cmd = "scripts/vpn-off"
@@ -341,6 +390,7 @@ Example custom stat:
 kind = "thermal"
 label = "CPU Temp"
 icon = "temperature-symbolic"
+icon_asset = "assets/thermal.svg"
 cmd = "scripts/cpu-temp"
 min_height = 72
 ```
@@ -543,6 +593,24 @@ Example:
 }
 ```
 
+## Per-stat CSS classes
+
+Each stat card always has the base class:
+
+- `.unixnotis-stat-card`
+
+When `kind` is set, the UI also adds:
+
+- `.unixnotis-stat-kind-<kind>`
+
+This allows themes to target custom stats without relying on card order.
+
+```css
+.unixnotis-stat-kind-ram .unixnotis-stat-icon {
+  opacity: 0.9;
+}
+```
+
 ## Stat widgets
 
 Stats can use built-in readers or custom commands. Built-ins read from procfs/sysfs and
@@ -559,8 +627,10 @@ Example:
 
 ```toml
 [[widgets.stats]]
+kind = "network"
 label = "Network"
 icon = "network-wired-symbolic"
+icon_asset = "assets/network.svg"
 cmd = "builtin:net:enp3s0"
 min_height = 72
 ```
@@ -577,6 +647,7 @@ kind = "calendar"
 title = "Calendar"
 subtitle = "Today"
 icon = "x-office-calendar-symbolic"
+icon_asset = "assets/calendar.svg"
 cmd = "date '+%A, %B %d'"
 min_height = 180
 monospace = false
@@ -585,6 +656,7 @@ monospace = false
 Notes:
 - When `kind = "calendar"` and `cmd` is omitted, a GTK calendar is rendered.
 - When `kind = "weather"` and `cmd` is omitted, the card shows the configured subtitle.
+- Cards also get `.unixnotis-info-card-kind-<kind>` when `kind` is set.
 
 ### Calendar widget styling
 

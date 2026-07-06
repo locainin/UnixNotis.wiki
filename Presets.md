@@ -274,12 +274,18 @@ Checks include:
 - symlink ancestors in the target config root
 - theme paths outside the config root
 - command paths outside the config root
+- widget `icon_asset` references that are absolute, remote, parent-traversing, or unsupported file
+  types
 - special permission bits in bundle payload files
 - absolute or parent-traversing `--except` paths
 
 Import also warns before writing if bundled CSS points to assets outside the
 UnixNotis config root or uses remote URLs. Interactive runs can confirm and
 continue. Non-interactive runs fail instead.
+
+Missing optional widget icon assets do not block import. The panel logs a warning at runtime and
+falls back to the normal `icon` theme name. Dangerous references are still rejected before any
+files are written.
 
 If the bundle contains executable content, import now stops before any write and
 shows a trust review flow.
@@ -333,6 +339,7 @@ Presets are most portable when:
 - theme paths stay under the UnixNotis config root
 - scripts live under `scripts/`
 - assets live under `assets/`
+- widget `icon_asset` values use paths such as `assets/ram.svg`
 - command paths are config-root-relative instead of host-local absolute paths
 
 Absolute command paths outside the config root are rejected.

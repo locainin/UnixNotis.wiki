@@ -25,6 +25,29 @@ Legacy notes:
 - If `base.css` is missing and an old non-empty `style.css` exists, startup uses the old contents
   and tries to rename the legacy file to `style.css.bak`.
 
+## Widget assets
+
+Widget `icon_asset` files should live under:
+
+```sh
+${XDG_CONFIG_HOME:-$HOME/.config}/unixnotis/assets/
+```
+
+Example:
+
+```toml
+[[widgets.stats]]
+kind = "ram"
+label = "RAM"
+icon = "drive-harddisk-symbolic"
+icon_asset = "assets/ram.svg"
+cmd = "builtin:memory"
+```
+
+Widget asset paths are config-root-relative. Absolute paths, parent traversal, `file://` paths, and
+remote URLs are rejected. SVG, PNG, WebP, JPG, and JPEG files are accepted when they are regular,
+non-executable files no larger than 2 MiB.
+
 ## Widget scripts
 
 Widget scripts live under:

@@ -533,6 +533,9 @@ Theme path notes:
 - `refresh_interval_slow_ms`: slower interval used during stable periods.
 - `watch_cmd`: optional per-widget event command. Known stock watchers filter startup/noise output
   before refreshing; custom watchers refresh when they print a non-empty line.
+- `icon`: GTK icon theme name for toggle/stat/card widgets.
+- `icon_asset`: optional config-root-relative SVG/PNG/WebP/JPG/JPEG file for toggle/stat/card
+  widgets. Invalid assets fall back to `icon`.
 - `[[widgets.stats]].plugin`: optional external plugin for stat values.
 - `[[widgets.cards]].plugin`: optional external plugin for card content.
 
