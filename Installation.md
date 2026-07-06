@@ -24,21 +24,34 @@ Optional widget backends:
 
 ## Installer (recommended)
 
-The installer builds and installs binaries, writes config and theme files, and manages
-the selected user service:
+Downloaded release archives include `unixnotis-installer` at the archive root and the runtime
+binaries under `bin/`. Extract the archive, keep the files together, and run:
+
+```sh
+./unixnotis-installer
+```
+
+The archive also includes `unixnotis-release.json`. The installer checks that manifest and the
+listed bundled binaries before copying anything into `$HOME/.local/bin`.
+
+When installing from a source checkout, the installer builds and installs binaries, writes config
+and theme files, and manages the selected user service:
 
 ```sh
 cargo run --release -p unixnotis-installer
 ```
 
 Installer actions:
-- builds release binaries
+- builds release binaries from source, or verifies bundled release binaries from an archive
 - installs to `$HOME/.local/bin`
 - writes config, theme files, and default helper scripts under `$XDG_CONFIG_HOME/unixnotis`
 - adds a managed PATH block to the active shell startup file and `.profile` when needed
 - writes and enables the selected user-service artifacts
 - syncs the live Wayland session environment before starting the daemon
 - adds a managed Hyprland startup block when an active Hyprland config is found
+
+The installer shows the current UnixNotis version in the welcome screen and performs a best-effort
+GitHub release check. A failed update check does not block installation.
 
 ### Reset and restore
 

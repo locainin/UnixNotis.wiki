@@ -127,6 +127,27 @@ does not replace the last good value.
 - `$HOME/.local/bin/unixnotis-popups`
 - `$HOME/.local/bin/noticenterctl`
 
+## Release archives
+
+Downloaded release archives keep this layout:
+
+```text
+unixnotis-installer
+unixnotis-release.json
+bin/
+  unixnotis-daemon
+  unixnotis-center
+  unixnotis-popups
+  noticenterctl
+```
+
+`unixnotis-release.json` declares the bundled runtime binary names. The installer refuses to treat
+a directory as a release archive unless the manifest exists, the `bin/` directory exists, and every
+declared binary is present as a regular file.
+
+`UNIXNOTIS_RELEASE_ROOT` can point the installer at an unpacked release archive for manual testing.
+It is checked before `UNIXNOTIS_REPO_ROOT`.
+
 ## Shell startup files
 
 The installer may add a managed PATH block to:

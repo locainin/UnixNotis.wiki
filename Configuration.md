@@ -153,7 +153,7 @@ command fields, helper-script examples, and default command backends.
 - `section_order`: top-to-bottom panel body order using `widgets`, `notifications`.
   Use `["notifications", "widgets"]` for layouts that place controls below the feed.
 - `widget_order`: top-to-bottom section order using `sliders`, `media`, `toggles`, `stats`, `cards`.
-- `action_order`: left-to-right header action order using `widgets`, `dnd`, `clear`, `search`.
+- `action_order`: left-to-right header action order using `widgets`, `dnd`, `clear`, `search`, `close`.
 - `focus_action`, `dnd_action`, `clear_action`, `search_action`, `close_action`: per-action
   label/icon/tooltip/icon-only settings.
 - `[panel.margin]`: margins in logical pixels.
@@ -175,6 +175,49 @@ label = "Find"
 icon = "system-search-symbolic"
 tooltip = "Toggle search"
 icon_only = true
+```
+
+Commented panel controls example:
+
+```toml
+[panel]
+# Put notifications first, with controls below the feed
+section_order = ["notifications", "widgets"]
+
+# Reorder the widget groups inside the controls area
+widget_order = ["toggles", "sliders", "media", "stats", "cards"]
+
+# Place the close button inside the compact action row
+action_order = ["search", "widgets", "dnd", "clear", "close"]
+
+# To keep close outside the action row, omit "close" from action_order
+# action_order = ["search", "widgets", "dnd", "clear"]
+
+# Show clear in the notification section header instead of the action row
+clear_button_placement = "notification-header"
+
+# Other options:
+# clear_button_placement = "action-row"
+# clear_button_placement = "hidden"
+
+# Show metadata lanes and thumbnails on panel notification cards
+notification_metadata_visible = true
+notification_thumbnails_visible = true
+
+# Optional passive footer label; leave empty to hide it
+footer_label = "synced from desktop"
+
+[panel.close_action]
+label = "Close"
+icon = "window-close-symbolic"
+tooltip = "Close panel"
+icon_only = true
+
+[panel.clear_action]
+label = "Clear feed"
+icon = "user-trash-symbolic"
+tooltip = "Clear all notifications"
+icon_only = false
 ```
 
 Width behavior notes:
@@ -213,6 +256,7 @@ Defaults:
 - `section_order = ["widgets", "notifications"]`
 - `widget_order = ["sliders", "media", "toggles", "stats", "cards"]`
 - `action_order = ["widgets", "dnd", "clear", "search"]`
+- `close_action = { label = "Close", icon = "window-close-symbolic", tooltip = "Close panel", icon_only = true }`
 
 Section titles:
 - `quick_actions_label` titles the toggle section.

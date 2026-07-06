@@ -98,6 +98,8 @@ keybinds, but it still requires a trusted UnixNotis binary name and safe file me
 - `Dismiss(id: u32) -> ()`
 - `InvokeAction(id: u32, action_key: string) -> ()`
 - `ClearAll() -> ()`
+- `ClearActive() -> ()`
+- `ClearHistory() -> ()`
 - `Inhibit(reason: string, scope: u32) -> (u64)`
 - `Uninhibit(id: u64) -> ()`
 - `ListInhibitors() -> ([(u64, string, u32, string)])`

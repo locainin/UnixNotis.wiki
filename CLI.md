@@ -51,8 +51,12 @@ noticenterctl close-panel
 # Toggle DND
 noticenterctl dnd toggle
 
-# Clear all notifications
+# Clear all notifications and history
 noticenterctl clear
+
+# Clear only active notifications or only saved history
+noticenterctl clear-active
+noticenterctl clear-history
 ```
 
 Workspace usage:
@@ -68,6 +72,9 @@ cargo run --release -p noticenterctl -- open-panel
 - `close-panel`
 - `dnd <on|off|toggle>`
 - `clear`
+- `clear-all`
+- `clear-active`
+- `clear-history`
 - `dismiss <id>`
 - `list-active [--full]`
 - `list-history [--full]`

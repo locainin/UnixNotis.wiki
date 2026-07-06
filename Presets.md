@@ -146,6 +146,44 @@ Inspect prints:
 
 This is the safest first step before import.
 
+## Panel layout preset example
+
+Presets can carry the new panel ordering fields directly in bundled `config.toml`. This example
+places the notification feed first, moves controls below it, and puts the close button inside the
+action row:
+
+```toml
+[panel]
+section_order = ["notifications", "widgets"]
+widget_order = ["toggles", "sliders", "media", "stats", "cards"]
+action_order = ["search", "widgets", "dnd", "clear", "close"]
+clear_button_placement = "notification-header"
+notification_metadata_visible = true
+notification_thumbnails_visible = true
+footer_label = "synced from desktop"
+
+[panel.close_action]
+label = "Close"
+icon = "window-close-symbolic"
+tooltip = "Close panel"
+icon_only = true
+```
+
+To keep close outside the action row, leave `close` out of `action_order`:
+
+```toml
+[panel]
+section_order = ["notifications", "widgets"]
+action_order = ["search", "widgets", "dnd", "clear"]
+```
+
+When exporting this setup, the layout fields are stored in the preset bundle with the rest of
+`config.toml`:
+
+```sh
+noticenterctl preset export controls-below-feed.unixnotis
+```
+
 ## Import
 
 `preset import` validates the bundle, builds a write plan, applies the files,
@@ -175,6 +213,8 @@ Preview the write plan without touching files:
 noticenterctl preset import name.unixnotis --dry-run
 ```
 
+`--dry-run` never writes imported files, backup files, or directories.
+
 Keep the local `config.toml` and only import the other files:
 
 ```sh
@@ -203,6 +243,23 @@ Backup names use the same format as reset/restore:
 - `Backup-YYYY-MM-DD`
 - `Backup-YYYY-MM-DD-001`
 - `Backup-YYYY-MM-DD-002`
+
+If config validation fails after the files are staged, import rolls the staged files back to the
+pre-import state. This includes invalid imported `config.toml`, invalid imported theme paths,
+invalid imported command paths, and invalid local `config.toml` paths kept with
+`--except config.toml`.
+
+If backup creation or backup file writing fails, import rolls the live files back and removes the
+partial backup snapshot before returning the error.
+
+### Import CSS-check policy
+
+After import files are committed and backup handling is complete, `noticenterctl` runs
+`css-check` against the imported setup.
+
+If `css-check` fails at this point, the import is **not** rolled back. The command exits with an
+error that says the preset import completed but CSS-check failed. Treat that nonzero exit as
+“the files changed, and the new CSS needs attention,” not as “nothing changed.”
 
 ### Import validation
 
