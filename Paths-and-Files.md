@@ -234,6 +234,12 @@ $RUNIT_ROOT/unixnotis-daemon/
 The directory contains a generated `run` script and a `.unixnotis-managed` marker. The marker
 is required before UnixNotis will recursively remove the service directory on uninstall.
 
+Uninstall removes runtime binaries, owned service artifacts, managed startup blocks, and persisted
+DND state. `$XDG_CONFIG_HOME/unixnotis` remains in place because themes, scripts, assets, presets,
+and backups are user data rather than disposable runtime artifacts.
+Managed Hyprland cleanup supports dotfile symlinks only when the canonical target is a regular file
+inside `$HOME`; the link itself is preserved.
+
 ### s6
 
 Data/source root selection:

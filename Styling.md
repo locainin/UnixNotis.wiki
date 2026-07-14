@@ -24,6 +24,11 @@ Theme files are stored under `$XDG_CONFIG_HOME/unixnotis`:
 
 If a file is missing, a default template is created on startup.
 
+Edit the file that owns the component being changed. Shared palette and token changes belong in
+`base.css`; panel, popup, widget, and media rules belong in their matching files. Keeping one owner
+for each rule makes load order predictable and avoids a second stylesheet that silently wins over
+the component theme.
+
 Compatibility notes:
 - `[theme].style_css` is accepted as a legacy alias for `[theme].base_css`.
 - Old setups that still have `style.css` can be migrated at startup when `base.css` is missing.
@@ -123,6 +128,8 @@ When the GTK runtime supports custom properties, UnixNotis emits shared `--unixn
 values that themes can consume directly.
 
 Examples:
+- `--unixnotis-ui-font-family`
+- `--unixnotis-monospace-font-family`
 - `--unixnotis-border-width`
 - `--unixnotis-card-radius`
 - `--unixnotis-card-alpha`
@@ -494,8 +501,10 @@ The empty-state text is configurable in two ways:
 
 - `panel.empty_text` controls the label text.
 - `panel.empty_offset_top` shifts the label down when widgets are visible.
+- `panel.empty_alignment` selects `auto`, `start`, `center`, or `end` placement.
 
-When no widgets are visible, the empty state is centered in the list area.
+`auto` starts below visible widgets and centers when widgets are hidden. Explicit alignment does
+not change when widgets collapse. The top offset is applied only to `start` alignment.
 
 Example:
 
@@ -509,6 +518,10 @@ Example:
 ```
 
 ## Widget styling examples
+
+The widget stack exposes `.unixnotis-widget-density-comfortable` and
+`.unixnotis-widget-density-compact` so a theme can refine either configured density without
+repeating a second configuration switch.
 
 ```css
 .unixnotis-quick-slider {
@@ -561,6 +574,11 @@ It helps with three different theme-authoring problems:
 - tracked widget sizing that looks unsafe for the configured panel width
 - descendant selectors that end on a UnixNotis hook and carry size rules
 
+Compound, pseudo-state, and descendant selectors are reduced to their rightmost structural
+UnixNotis hook when that hook is modeled. This lets selectors such as
+`.unixnotis-media-controls-side .unixnotis-media-control-strip` contribute real geometry instead
+of producing an unhelpful blanket complex-selector warning. Unknown or unmodeled hooks still warn.
+
 It also understands modern GTK CSS. Valid `var(...)` and `calc(...)` usage is not treated as
 a blanket warning just because it looks more web-like.
 Size rules aimed at GTK subnodes, such as slider `trough`, stay quiet unless the final selector
@@ -569,4 +587,5 @@ target is a UnixNotis hook.
 ## Reload behavior
 
 CSS files are watched for changes and reloaded on write. Large edits are coalesced
-into a single reload to avoid flicker.
+into a single reload to avoid flicker. Watcher creation and directory-registration failures are
+reported during UI startup instead of failing silently in a detached worker.

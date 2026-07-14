@@ -13,7 +13,7 @@
 ## Internal module layout
 
 - `crates/unixnotis-center/src/dbus/`: D-Bus backoff, command, seed, and type helpers.
-- `crates/unixnotis-center/src/init/`: panel construction wiring, keyboard handling, search setup,
+- `crates/unixnotis-center/src/ui/init/`: panel construction wiring, keyboard handling, search setup,
   timing, and startup actions.
 - `crates/unixnotis-popups/src/app/`: popup startup, reload coalescing, runtime glue, and startup tests.
 - `crates/unixnotis-installer/src/main/`: Installer UI flow, event handlers, and worker actions.
@@ -33,7 +33,7 @@
 - `crates/unixnotis-daemon/src/child_process/`: center and popup child supervision.
 - `crates/unixnotis-daemon/src/sound/`: backend detection, sound-source resolution, and playback limits.
 - `crates/unixnotis-daemon/src/trial_mode/`: temporary takeover and restore of another notification daemon.
-- `crates/noticenterctl/src/main/main_css_check*`: active-theme validation, cache, lint, and geometry checks.
+- `crates/noticenterctl/src/css_check/`: active-theme validation, cache, lint, and geometry checks.
 - `crates/noticenterctl/src/preset/`: preset archive, export, import, inspect, and portability checks.
 - `crates/unixnotis-installer/src/actions/`: install, config backup/restore, environment sync, Hyprland, and build acceleration actions.
 
@@ -41,8 +41,19 @@
 
 ```sh
 cargo build --release
-cargo test --workspace
-cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-targets --all-features
+cargo clippy --all-targets --all-features -- \
+  -D warnings \
+  -W clippy::pedantic \
+  -W clippy::nursery \
+  -W clippy::undocumented_unsafe_blocks \
+  -W clippy::multiple_unsafe_ops_per_block \
+  -W clippy::mem_forget \
+  -W clippy::cast_ptr_alignment \
+  -W clippy::transmute_ptr_to_ptr \
+  -W clippy::fn_to_numeric_cast_any \
+  -W clippy::as_pointer_underscore \
+  -W clippy::lossy_float_literal
 ```
 
 ## Optional build acceleration
@@ -65,6 +76,29 @@ Remove `.cargo/config.toml` and the wrapper script to disable build acceleration
 ```sh
 noticenterctl css-check
 ```
+
+## Clippy policy
+
+The production lint profile uses `-D warnings`, `clippy::pedantic`, `clippy::nursery`, and selected
+restriction lints for unsafe-block documentation, pointer casts, forgotten values, and lossy
+literals. Clippy intentionally rejects enabling `clippy::restriction` as a blanket group because
+its lints represent mutually unsuitable policies. Keep the selected list in CI and the pull
+request template aligned rather than adding a blanket allow. Crates must not allow the complete
+`pedantic` or `nursery` groups. A named lint exception requires a reason and should live at the
+smallest practical boundary that preserves a stable public, wire-format, GTK, D-Bus, or installer
+contract.
+Long-lived compatibility exceptions use named `expect` entries with reasons. An expectation that
+no longer matches a real diagnostic fails under `-D warnings`, so stale exceptions cannot remain
+silent.
+
+## Test placement
+
+Test functions live under a dedicated `tests/` directory. A `mod.rs` file may route modules, but it
+must not contain test functions or fixtures. Prefer a descriptive test filename when one module is
+enough; split by behavior only when a test file becomes difficult to scan.
+
+GTK tests that register an application must use a process-unique application ID. Reusing one fixed
+ID across parallel tests can intermittently fail with an already-exported D-Bus interface.
 
 ## Logging
 

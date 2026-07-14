@@ -245,8 +245,20 @@ Use the command that matches the selected backend and local service layout.
 
 ## Uninstall
 
-Run the installer and select uninstall to remove binaries, service files, and persisted
-state.
+Run the installer and select uninstall to stop UnixNotis and remove:
+
+- `unixnotis-daemon`, `unixnotis-popups`, `unixnotis-center`, and `noticenterctl` from the selected
+  user binary directory
+- service-manager artifacts created for systemd, dinit, runit, or s6
+- installer-managed Hyprland bootstrap and shell `PATH` blocks
+- the persisted UnixNotis DND state file and its directory when that directory becomes empty
+
+The config directory, themes, scripts, assets, and backups are retained as user data. Reset is the
+separate operation for replacing config files.
+
+Hyprland configs may be regular files or dotfile symlinks whose resolved regular-file target stays
+inside `$HOME`. Install and uninstall preserve the symlink and update its target atomically. Links
+outside the home directory, dangling links, directory targets, and special-file targets are refused.
 
 Uninstall removes only service artifacts that still match the installer-owned shape. If a
 service path was replaced with a symlink, special file, or unmarked directory, UnixNotis

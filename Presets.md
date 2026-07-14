@@ -1,14 +1,14 @@
 # Presets
 
-UnixNotis presets let one machine export its current config tree into a single
+UnixNotis presets let one machine export its active configuration into a single
 `.unixnotis` bundle, inspect that bundle, and import it on another machine.
 
-This is the easiest way to share a full setup with:
+This is the easiest way to share an active setup with:
 
 - `config.toml`
 - theme CSS files
-- `assets/`
-- `scripts/`
+- locally referenced assets and icons
+- locally referenced scripts
 
 The preset flow lives in `noticenterctl`, so it does not depend on D-Bus or a
 running daemon.
@@ -33,7 +33,7 @@ and script flags, and an exact file list with sizes. Current preset format versi
 
 ## Export
 
-`preset export` reads the active UnixNotis config tree and writes one shareable
+`preset export` resolves the active UnixNotis configuration and writes one shareable
 bundle file.
 
 ```sh
@@ -44,16 +44,20 @@ noticenterctl preset export name.unixnotis
 
 - `config.toml`
 - active theme files from `[theme]`
-- `assets/` when present
-- `scripts/` when present
-- other regular files under the UnixNotis config root that are not filtered out
+- local files referenced by `url(...)` in an active theme file
+- local `icon_asset` files referenced by `config.toml`
+- local scripts or executables referenced by configured widget commands
 
 ### What export skips
 
-- `Backup-*` directories
-- symlinks
-- non-regular files
+- unrelated directories and files, including copied repositories and videos
+- unused assets, icons, and scripts
+- version-control metadata and backup trees
+- referenced symlinks and non-regular files
 - files excluded with `--except`
+
+Export uses this dependency closure deliberately. Keeping a wiki checkout, recording, download,
+or unrelated project under the config directory does not make that content part of a preset.
 
 ### Export examples
 
@@ -63,7 +67,7 @@ Export the current setup:
 noticenterctl preset export my-theme.unixnotis
 ```
 
-Export while skipping installer settings and one image:
+Export while skipping optional files selected by the dependency closure:
 
 ```sh
 noticenterctl preset export my-theme.unixnotis \

@@ -31,6 +31,8 @@ the XDG config directory unless a test or temporary profile needs a separate fil
 - The daemon, panel, and popup UIs watch for config changes.
 - Updates are applied without restarting the service.
 - Reload failures keep the previous valid configuration.
+- Watcher setup happens before the UI reports startup complete. Registration failures are logged
+  by the panel or popup process instead of leaving hot reload silently inactive.
 
 ## Runtime bounds
 
@@ -134,6 +136,9 @@ command fields, helper-script examples, and default command backends.
 - `empty_text`: empty-state label text (supports `\n` for multi-line).
 - `empty_offset_top`: top offset when widgets are visible. When no widgets are visible,
   the empty state is centered in the list area.
+- `empty_alignment`: `auto`, `start`, `center`, or `end`.
+  `auto` preserves the widget-aware behavior. Explicit alignment keeps the selected placement
+  whether the widget stack is visible or collapsed. `empty_offset_top` applies only to `start`.
 - `title`: main panel header text.
 - `subtitle`: optional secondary header text. Empty hides it.
 - `search_placeholder`: placeholder shown in the panel search entry.
@@ -333,6 +338,10 @@ Defaults:
 - `show_position_when_single_player`: keep the counter visible even when only one player exists.
 - `show_title`, `show_artist`, `show_art`, `show_controls`, `show_navigation`: hide or show each
   major media shell region without switching layouts.
+- `collapse_missing_artist`: remove the artist lane when the active player supplies no artist.
+  The default is `false` so changing metadata does not make stable cards jump in height.
+- `collapse_missing_art`: remove the artwork slot when the active player supplies no artwork.
+  The default is `false` so stable carousel and player shells retain their alignment.
 - `title_fallback`: fallback used when the active player has no title.
   - `identity`: show the player identity
   - `artist`: show the artist name
@@ -524,6 +533,9 @@ Theme path notes:
   instead of treating them like blanket bad input
 
 ### [widgets]
+- `density`: `comfortable` or `compact`. Compact mode reduces section and non-interactive card
+  padding while preserving usable control targets. Themes can target
+  `.unixnotis-widget-density-comfortable` and `.unixnotis-widget-density-compact`.
 - `toggle_tooltips`: enables GTK hover tooltips for toggle buttons. Default: `false`.
 - `toggle_layout`: `horizontal` or `vertical`. Controls icon/label placement inside toggle cards.
 - `toggle_columns`: fixed toggle grid column count. Default: `4`.

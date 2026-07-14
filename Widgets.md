@@ -171,6 +171,26 @@ Theme notes:
 - `media.css` is loaded above `widgets.css`, so media-specific ricing can stay isolated
 - `noticenterctl css-check` validates `media.css` as an active theme file when `[theme].media_css`
   points to it
+- Rust owns allocation safety and prevents a long title or wide media child from changing panel
+  width; `media.css` owns the visual treatment
+- single-player cards hide external player arrows and return that width to the title lane
+- native MPRIS changes use a short transition merge, followed by a bounded stable refresh that
+  replaces stale title, artist, and artwork data after a skip
+
+The default theme exposes media-specific custom properties for geometry and typography. Common
+examples include:
+
+- `--unixnotis-media-card-radius` and `--unixnotis-media-card-min-height`
+- `--unixnotis-media-card-padding-x` and `--unixnotis-media-card-padding-y`
+- `--unixnotis-media-art-size`, `--unixnotis-media-art-radius`, and
+  `--unixnotis-media-art-frame-radius`
+- `--unixnotis-media-title-font-size` and `--unixnotis-media-title-font-weight`
+- `--unixnotis-media-source-font-size`, `--unixnotis-media-artist-font-size`, and the metadata
+  letter-spacing tokens
+- `--unixnotis-media-button-radius`, button padding tokens, and navigation size/radius tokens
+
+Override these properties in the active theme CSS instead of copying the stock selector bodies.
+Structural placement and live allocation fields remain under `[media]` in `config.toml`.
 
 Useful selectors in `media.css`:
 - `.unixnotis-media-card`
