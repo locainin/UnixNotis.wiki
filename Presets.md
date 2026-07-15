@@ -47,6 +47,7 @@ noticenterctl preset export name.unixnotis
 - local files referenced by `url(...)` in an active theme file
 - local `icon_asset` files referenced by `config.toml`
 - local scripts or executables referenced by configured widget commands
+- config-local shell helpers reached through direct `.` or `source` statements
 
 ### What export skips
 
@@ -58,6 +59,33 @@ noticenterctl preset export name.unixnotis
 
 Export uses this dependency closure deliberately. Keeping a wiki checkout, recording, download,
 or unrelated project under the config directory does not make that content part of a preset.
+
+### Shell dependency discovery
+
+Shell command entries are scanned only when their shebang selects a recognized shell. UTF-8
+Python, Ruby, JavaScript, and other executable entries are bundled without interpreting their text
+as shell syntax. A helper reached through a real shell `.` or `source` statement is scanned
+recursively even when that helper has no shebang.
+
+Portable local dependencies should be resolved from the script directory:
+
+```sh
+script_dir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+. "$script_dir/lib/common.sh"
+. "$script_dir/../shared/format.sh"
+```
+
+Lexical `..` components are accepted only when the normalized result remains inside the UnixNotis
+config root. Paths that escape the root are rejected. Bare or working-directory-relative operands
+such as `. common.sh` and `. ./lib/common.sh` are also rejected because their result depends on the
+runtime shell state. Absolute system sources and dynamically expanded source operands remain
+destination runtime dependencies and are not copied into the preset.
+
+Dependency scanning is fail-closed. A shell entry or sourced helper larger than 1 MiB, an unreadable
+helper, a missing helper, or non-UTF-8 shell input stops export. This is stricter than the normal
+preset payload limit because a bundle is not reported as self-contained when dependency discovery
+cannot be completed. Files are read through contained descriptor-relative operations so validation,
+dependency parsing, and archive capture refer to the same config-root file data.
 
 ### Export examples
 

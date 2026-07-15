@@ -116,7 +116,7 @@ shadow_strong_alpha = 0.55
 
 Those config values feed both:
 
-- the legacy color override layer
+- runtime-generated GTK compatibility values
 - the `--unixnotis-*` custom-property layer on supported GTK runtimes
 
 That matters because one config knob can drive both theme paths without forcing users to rewrite

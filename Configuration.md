@@ -11,6 +11,21 @@ Locations:
 - `$XDG_CONFIG_HOME/unixnotis/config.toml`
 - fallback: `$HOME/.config/unixnotis/config.toml`
 
+Current configurations should declare the schema at the document root:
+
+```toml
+config_version = 2
+
+[general]
+log_level = "info"
+```
+
+UnixNotis treats an unversioned file as a pre-schema configuration and preserves the historic
+panel, widget, slider, card, and media defaults for omitted fields. This keeps existing themes from
+changing shape after an upgrade. A partial file that intentionally wants current defaults must set
+`config_version = 2`. Explicit values always win over migration defaults, and a schema newer than
+the installed UnixNotis build is rejected instead of being guessed.
+
 If the file is missing, built-in defaults are used. Unknown keys are ignored and logged.
 Runtime sanitization clamps out-of-range values to safe limits.
 Some layout values are also clamped at runtime. For example, the panel keeps a minimum
@@ -60,6 +75,8 @@ Invalid zero or negative dimensions usually reset to the default before clamping
 ## Minimal example
 
 ```toml
+config_version = 2
+
 [general]
 log_level = "info"
 dnd_default = false

@@ -109,6 +109,15 @@ This is the fastest way to separate config problems from compositor or service-m
 ## Shared preset export fails
 
 - Confirm `config.toml` exists under the UnixNotis config root.
+- If export cannot verify a script dependency, check the full error; `--force` only replaces an
+  existing output bundle and does not bypass dependency validation:
+  - shell entries and sourced helpers must be no larger than 1 MiB
+  - direct local helpers should use `$script_dir/...` or `${script_dir}/...`
+  - safe parent paths such as `$script_dir/../lib/common.sh` are supported when they remain inside
+    the config root
+  - bare and `./` source paths are rejected because their meaning depends on the runtime working
+    directory
+  - missing, non-regular, symlinked, non-UTF-8, or escaping shell helpers stop export
 - If export warns about host-specific command paths, let `noticenterctl` rewrite them in the
   bundled `config.toml` unless the preset is intentionally machine-local.
 - If export warns about outside CSS asset references, check whether the theme depends on images

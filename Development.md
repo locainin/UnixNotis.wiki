@@ -13,16 +13,23 @@
 ## Internal module layout
 
 - `crates/unixnotis-center/src/dbus/`: D-Bus backoff, command, seed, and type helpers.
+- `crates/unixnotis-center/src/runtime/`: application startup and coalesced config/CSS reload handling.
+- `crates/unixnotis-center/src/ui/icons/`: desktop icon indexing, resolution, missing-icon handling,
+  and live icon updates.
 - `crates/unixnotis-center/src/ui/init/`: panel construction wiring, keyboard handling, search setup,
   timing, and startup actions.
 - `crates/unixnotis-popups/src/app/`: popup startup, reload coalescing, runtime glue, and startup tests.
-- `crates/unixnotis-installer/src/main/`: Installer UI flow, event handlers, and worker actions.
+- `crates/unixnotis-popups/src/dbus/`: popup D-Bus connection, retry, seed, command, and type helpers.
+- `crates/unixnotis-popups/src/ui/`: entry, icon, stack reconciliation, state, and window geometry modules.
+- `crates/unixnotis-installer/src/app/`: installer UI flow, event handlers, state, and worker actions.
 - `crates/unixnotis-installer/src/service_manager/`: systemd, dinit, runit, and s6 backend contracts.
 - `crates/unixnotis-installer/src/paths/`: install root, binary path, and service backend discovery.
 - `crates/unixnotis-installer/src/checks/`: session, GTK, shell, and service-manager readiness checks.
-- `crates/unixnotis-ui/src/css/`: CSS loading, overrides, and watcher helpers.
+- `crates/unixnotis-ui/src/css/`: CSS loading, provider stacking, and watcher helpers.
+- `crates/unixnotis-ui/src/icons/`: shared desktop application icon indexing.
 - `crates/unixnotis-core/src/model/`: notification model helpers split into image, notification, and type modules.
-- `crates/unixnotis-core/src/config/`: config loading, defaults, schemas, media settings, widget schemas, and runtime cleanup.
+- `crates/unixnotis-core/src/config/`: config loading, versioned migrations, defaults, media settings,
+  widget schemas, and runtime cleanup.
 - `crates/unixnotis-core/src/config/layout/`: panel and popup layout schemas.
 - `crates/unixnotis-core/src/config/widgets/`: slider, toggle, stat, card, and plugin schemas.
 - `crates/unixnotis-core/src/config/runtime/sanitize/`: runtime sanitize passes and focused sanitize tests.
