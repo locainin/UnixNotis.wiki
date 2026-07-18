@@ -41,13 +41,34 @@ When a custom config is used, the daemon passes that path to `unixnotis-center` 
 `unixnotis-popups` through `UNIXNOTIS_CONFIG_PATH`. Normal user config should still live under
 the XDG config directory unless a test or temporary profile needs a separate file.
 
+The local diagnostics accept the same kind of explicit profile without starting the daemon:
+
+```sh
+noticenterctl doctor --config "$HOME/.config/unixnotis-alt/config.toml"
+noticenterctl css-check --config "$HOME/.config/unixnotis-alt/config.toml"
+```
+
+An explicitly requested file must exist and parse successfully; the commands do not silently fall
+back to built-in defaults when that path is missing or invalid.
+
 ## Reload behavior
 
 - The daemon, panel, and popup UIs watch for config changes.
 - Updates are applied without restarting the service.
 - Reload failures keep the previous valid configuration.
+- Rejected panel reloads show a dedicated notice below the header. Dismissing one failure keeps the
+  same failure hidden until its sanitized fingerprint changes, and a later successful reload clears it.
+- Accepted warnings and runtime adjustments are logged without replacing the current panel content.
+- Empty active CSS files intentionally use embedded fallback styling without a warning. Unreadable
+  active CSS files use the same safe fallback and show a low-severity panel notice.
+- Popup reload failures remain log-only so toast surfaces do not gain diagnostic UI.
 - Watcher setup happens before the UI reports startup complete. Registration failures are logged
   by the panel or popup process instead of leaving hot reload silently inactive.
+
+Config loading also produces structured diagnostics with stable codes and key paths. Safe numeric
+and Boolean changes may include original and effective values; command text and sensitive free-form
+strings are represented only by counts or lengths. `noticenterctl doctor` renders these diagnostics
+in text or schema-versioned JSON.
 
 ## Runtime bounds
 
@@ -94,7 +115,7 @@ height = 84
 # Exact pixel height override for advanced users
 # height_override = 1487
 empty_text = "NO NOTIFICATIONS"
-empty_offset_top = 120
+empty_offset_top = 24
 
 [popups]
 anchor = "top-right"
@@ -115,11 +136,13 @@ The default panel includes:
 - Toggles: Wi-Fi, Bluetooth, Airplane, Night
 - Night uses shipped config-local helper scripts so backend fallback logic stays editable
 - Stats: CPU, RAM, Battery
-- Cards: Calendar, Weather (static unless configured)
+- Available cards: Calendar and Weather, both disabled in the compact first-install layout
+- Weather remains static until a command or plugin supplies data
 
 Use this as a template. For custom controls, add or edit `[[widgets.toggles]]`,
 `[[widgets.stats]]`, and `[[widgets.cards]]` blocks. See `Widgets` for schemas,
 command fields, helper-script examples, and default command backends.
+For a complete design workflow, see [Build Your Setup](Build-Your-Setup).
 
 ## Section reference
 
@@ -245,8 +268,8 @@ icon_only = false
 Width behavior notes:
 - A smaller `panel.width` request does not force the panel narrower than its current natural width
   if widget content still needs more room
-- Widget grid columns are a common cause: defaults are toggles in 4 columns and stats/cards in
-  2 columns, but `[widgets].toggle_columns`, `[widgets].stat_columns`, and
+- Widget grid columns are a common cause: current defaults use 2 toggle columns, 3 stat columns,
+  and 1 card column, but `[widgets].toggle_columns`, `[widgets].stat_columns`, and
   `[widgets].card_columns` can tune that without CSS hacks
 - The media row clamps itself to the panel body width, so it usually becomes a width driver only
   when media CSS adds aggressive sizing
@@ -257,8 +280,12 @@ Width behavior notes:
 - If a width change appears ignored, inspect widget CSS before assuming config reload is broken
 
 Defaults:
+- `anchor = "right"`
+- `width = 420`
+- `keyboard_interactivity = "on-demand"`
 - `empty_text = "NO NOTIFICATIONS"`
-- `empty_offset_top = 120`
+- `empty_offset_top = 24`
+- `empty_alignment = "auto"`
 - `height = 84`
 - `title = "Notifications"`
 - `subtitle = ""`
@@ -270,14 +297,18 @@ Defaults:
 - `notification_metadata_visible = false`
 - `notification_thumbnails_visible = false`
 - `clear_button_placement = "action-row"`
-- `quick_actions_label = ""`
-- `system_status_label = ""`
+- `quick_actions_label = "Quick settings"`
+- `system_status_label = "System health"`
 - `recent_notifications_label = "Notifications"`
 - `clear_label = "Clear"`
 - `footer_label = ""`
-- `section_order = ["widgets", "notifications"]`
-- `widget_order = ["sliders", "media", "toggles", "stats", "cards"]`
+- `section_order = ["notifications", "widgets"]`
+- `widget_order = ["media", "sliders", "toggles", "stats", "cards"]`
 - `action_order = ["widgets", "dnd", "clear", "search"]`
+- `close_on_blur = false`
+- `close_on_click_outside = true`
+- `respect_work_area = true`
+- `margin = { top = 16, right = 10, bottom = 14, left = 10 }`
 - `close_action = { label = "Close", icon = "window-close-symbolic", tooltip = "Close panel", icon_only = true }`
 
 Section titles:
@@ -388,6 +419,8 @@ Defaults:
   - `browsers_too`: also allow browser media sessions to fetch remote `https` art
 
 Defaults:
+- `enabled = true`.
+- `include_browsers = true`.
 - `browser_tokens` includes common desktop browsers (Firefox, Chromium, Chrome, Brave, Vivaldi,
   Edge, Opera, Epiphany, Midori, Zen, Librewolf, Waterfox, Floorp).
 - `denylist = ["playerctld"]`.
@@ -400,7 +433,9 @@ Defaults:
 - `show_position_when_single_player = false`.
 - `show_title = true`.
 - `show_artist = true`.
+- `collapse_missing_artist = false`.
 - `show_art = true`.
+- `collapse_missing_art = false`.
 - `show_controls = true`.
 - `show_navigation = true`.
 - `title_fallback = "identity"`.
@@ -408,18 +443,14 @@ Defaults:
 - `art_position = "auto"`.
 - `controls_position = "auto"`.
 - `navigation_position = "auto"`.
-- `art_size_px = 50`.
-- `text_width_floor_px = 140`.
+- `art_size_px = 48`.
+- `text_width_floor_px = 100`.
 - `card_height_px = none`.
-- `content_spacing_px = 10`.
-- `control_spacing_px = 6`.
-- `navigation_spacing_px = 6`.
+- `content_spacing_px = 8`.
+- `control_spacing_px = 4`.
+- `navigation_spacing_px = 4`.
 - `remote_art_policy = "native_only"`.
-- `player` preset defaults:
-  - `art_position = "top"`
-  - `controls_position = "bottom"`
-  - `navigation_position = "hidden"`
-  - `card_height_px = 208` when no manual override is set
+- Layout-specific automatic placement and card heights are listed in [Widgets](Widgets).
 
 Notes:
 - Layout presets change the real GTK shell, not just the CSS classes.
@@ -430,8 +461,14 @@ Notes:
   manual overrides say otherwise.
 - `show_art = false`, `show_controls = false`, or `show_navigation = false` remove those regions
   from the shell entirely and lower width pressure.
-- Local file artwork from native players such as `mpv` and `smplayer` is still allowed.
-- Remote art is limited to validated `https` URLs and bounded fetch sizes.
+- Local file artwork from native players such as `mpv` and `smplayer` is still allowed. It must be
+  a regular, non-symlink file no larger than 8 MiB; metadata and bytes are read from one descriptor
+  so a later path swap cannot change the validated input.
+- Remote art is limited to credential-free, fragment-free `https` URLs on port 443. DNS answers
+  are capped at 16 and every address must be publicly routable; the accepted addresses are pinned
+  into the transfer so a later lookup cannot change the destination. Proxies and redirects are
+  disabled, connection/total timeouts are 2/3 seconds, and response bodies are capped at 2 MiB.
+  Remote artwork is skipped when a trusted system `curl` executable is unavailable.
 - Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
 - Browser players with the same PID or same track metadata are collapsed into one entry.
 - The source label and player counter still respect the single-player flags, so those labels can be
@@ -550,14 +587,14 @@ Theme path notes:
   instead of treating them like blanket bad input
 
 ### [widgets]
-- `density`: `comfortable` or `compact`. Compact mode reduces section and non-interactive card
+- `density`: `comfortable` or `compact`. Default: `compact`. Compact mode reduces section and non-interactive card
   padding while preserving usable control targets. Themes can target
   `.unixnotis-widget-density-comfortable` and `.unixnotis-widget-density-compact`.
 - `toggle_tooltips`: enables GTK hover tooltips for toggle buttons. Default: `false`.
-- `toggle_layout`: `horizontal` or `vertical`. Controls icon/label placement inside toggle cards.
-- `toggle_columns`: fixed toggle grid column count. Default: `4`.
-- `stat_columns`: fixed stat grid column count. Default: `2`.
-- `card_columns`: fixed info-card grid column count. Default: `2`.
+- `toggle_layout`: `horizontal` or `vertical`. Default: `horizontal`. Controls icon/label placement inside toggle cards.
+- `toggle_columns`: fixed toggle grid column count. Default: `2`.
+- `stat_columns`: fixed stat grid column count. Default: `3`.
+- `card_columns`: fixed info-card grid column count. Default: `1`.
 - `refresh_interval_ms`: base refresh interval for widget polling.
 - `refresh_interval_slow_ms`: slower interval used during stable periods.
 - `watch_cmd`: optional per-widget event command. Known stock watchers filter startup/noise output

@@ -31,6 +31,20 @@ Bundle layout:
 The manifest stores the format version, bundle name, export time, `noticenterctl` version, asset
 and script flags, and an exact file list with sizes. Current preset format version: `1`.
 
+Bundle reading is bounded before payloads are allocated:
+
+- compressed input: 96 MiB maximum
+- total decompressed archive stream: 80 MiB maximum
+- payload: 512 files, 16 MiB per file, and 64 MiB combined
+- manifest: 1 MiB maximum
+- raw tar records: 2,048 maximum
+- one PAX or GNU extension-metadata body: 1 MiB maximum
+
+The raw tar preflight sees extension records that the tar library normally consumes internally.
+Payload limits use the effective entry size after a PAX `size` override, so a small raw header or a
+highly compressed metadata record cannot bypass the decompressed-input policy. `preset inspect` and
+`preset import` use this same reader.
+
 ## Export
 
 `preset export` resolves the active UnixNotis configuration and writes one shareable
@@ -44,7 +58,7 @@ noticenterctl preset export name.unixnotis
 
 - `config.toml`
 - active theme files from `[theme]`
-- local files referenced by `url(...)` in an active theme file
+- local files referenced by `url(...)` or quoted `@import` in an active theme file
 - local `icon_asset` files referenced by `config.toml`
 - local scripts or executables referenced by configured widget commands
 - config-local shell helpers reached through direct `.` or `source` statements
@@ -119,6 +133,7 @@ It checks for:
 - explicit command paths outside the UnixNotis config root
 - host-specific command paths such as `$HOME/.config/unixnotis/scripts/foo`
 - CSS asset references that point outside the UnixNotis config root
+- escaped or otherwise ambiguous CSS URL and import syntax that cannot be classified safely
 - host-specific paths inside bundled script text
 - remote CSS asset URLs
 
@@ -144,6 +159,22 @@ root, it offers to rewrite them relative to the stylesheet in the bundled copy. 
 CSS asset references outside the config root or remote URLs, it prints the offending CSS file and
 asset reference and asks whether export should continue. Non-interactive runs fail closed instead
 of silently continuing.
+
+Rewritten `file:` URLs are serialized as portable URL references rather than display paths. Spaces,
+percent signs, fragments, quotes, and CSS delimiters remain percent-encoded, and the runtime loader
+preserves that encoding exactly once when it creates the final local file URI.
+
+CSS dependency discovery is bounded. Each stylesheet may contain at most 4,096 `url(...)`
+references and 4,096 `@import` references; the combined selected dependency list is capped
+separately. Escaped CSS references are not guessed because escapes can hide path separators or
+schemes; they require explicit review. Import keywords are matched case-insensitively, while
+URL-like text inside comments, quoted property strings, and longer identifiers is ignored.
+Unterminated `url(...)` syntax is rejected rather than allowing the remainder of the stylesheet to
+escape inspection.
+
+Any valid absolute non-`file:` URI scheme is treated as external. This includes less common schemes
+such as `ftp:`, `ipfs:`, and application-specific schemes instead of misclassifying them as relative
+filesystem paths.
 
 Bundled UTF-8 files under `scripts/` are also scanned for host-local config-root paths and
 `file://` references. When confirmed, those references are rewritten in the exported copy to:
@@ -231,6 +262,19 @@ Trusted automation can skip the interactive executable-content review:
 noticenterctl preset import name.unixnotis --allow-exec
 ```
 
+This flag approves importing executable configuration content. Import never runs those commands.
+They can run later only when the installed configuration is used normally.
+
+External CSS dependencies use a separate policy. Ordinary import rejects host-local, outside-root,
+and remote references. A trusted interactive import can request the expert override:
+
+```sh
+noticenterctl preset import name.unixnotis --allow-external-css
+```
+
+The command still lists every external reference and asks for confirmation. The flag does not
+silently approve those dependencies in automation.
+
 ### Import examples
 
 Import normally:
@@ -299,21 +343,49 @@ Import blocks bundles that try to escape the UnixNotis config root.
 
 Checks include:
 
+- compressed, decompressed, entry-count, extension-metadata, per-file, and total-payload limits
 - archive path traversal
 - duplicate payload entries
+- payload file/ancestor conflicts such as `config.toml` and `config.toml/child`
 - missing `config.toml`
 - symlink escape paths
 - symlink ancestors in the target config root
+- regular files used as parent-directory components
 - theme paths outside the config root
 - command paths outside the config root
+- path-bearing environment assignments whose real list semantics resolve outside the config root
+- CSS images that are missing from the bundle, executable, unsupported, oversized, malformed, or
+  outside the config root
+- ambiguous escaped CSS URL payloads and imported stylesheets that are missing, non-UTF-8, or not
+  named with a `.css` extension
 - widget `icon_asset` references that are absolute, remote, parent-traversing, or unsupported file
   types
+- SVG icon assets that embed or reference secondary images
 - special permission bits in bundle payload files
 - absolute or parent-traversing `--except` paths
 
-Import also warns before writing if bundled CSS points to assets outside the
-UnixNotis config root or uses remote URLs. Interactive runs can confirm and
-continue. Non-interactive runs fail instead.
+Imported relative and `data:` images are decoded through bounded PNG, JPEG, WebP, or SVG handling
+before GTK sees them. Validated pixels are serialized as content-addressed PNG files under
+`assets/.validated-css/`, and the stylesheet is rewritten to that portable URL path. File count,
+encoded bytes, dimensions, pixel count, generated bytes, and rewritten stylesheet size remain
+bounded by the preset and image policies.
+
+Bundled CSS that still points outside the UnixNotis config root, uses a host-local `file:` URL, or
+uses a remote scheme is rejected by default. An interactive rerun with `--allow-external-css`
+lists the concrete references and asks whether to continue. Non-interactive runs remain
+fail-closed even when the flag is present.
+
+Path-bearing command environment values are checked with the semantics of their consumers rather
+than one generic separator. For example, `LD_PRELOAD` accepts whitespace and colon separators,
+`LD_LIBRARY_PATH` accepts colon and semicolon separators, list variables such as `PATH`,
+`PYTHONPATH`, and `LD_AUDIT` use colons, and `PYTHONHOME` accepts either one root or a
+`prefix:exec_prefix` pair. Each resulting path must stay inside the config root. Empty list entries
+resolve to that same working directory, loader tokens such as `$ORIGIN`, `$LIB`, and `$PLATFORM`
+are rejected, and ambiguous or empty `PYTHONHOME` pairs fail closed.
+
+This matches runtime behavior: direct, asynchronous, and shell-backed widget commands all start in
+the active config directory. Relative config-local command paths therefore mean the same thing
+during import validation and later execution.
 
 Missing optional widget icon assets do not block import. The panel logs a warning at runtime and
 falls back to the normal `icon` theme name. Dangerous references are still rejected before any
@@ -332,11 +404,23 @@ Executable content means:
 Interactive shells get a two-step review:
 
 - import warns that the preset contains executable commands or bundled scripts
-- `Inspect executable content now?` opens a pager using `$PAGER` or `less`
-- the review page shows each runnable config slot and the bundled script text when it is UTF-8
-- after the pager closes, import asks `Import this preset anyway?`
+- `Inspect executable content now?` opens a trusted fixed `less` command without invoking a shell
+- the pager runs with secure mode, no history, fixed arguments, and pager startup hooks removed
+- `$PAGER` is ignored; when trusted `less` is unavailable, review falls back to stderr
+- the review includes every recognized runtime command and every bundled file whenever executable
+  content is present; plain data files are included because an interpreter or loader can consume them
+- commands and UTF-8 file bodies are shown completely up to 64 KiB per item; file mode, byte length,
+  and BLAKE3 metadata are shown as well
+- terminal controls, bidirectional controls, newlines, tabs, carriage returns, and backslashes are
+  rendered visibly instead of being allowed to alter the review display
+- rendered review output is capped at 8 MiB. Oversized commands, opaque or oversized files, and
+  aggregate overflow produce metadata or a summary, mark the review incomplete, and stop before the
+  final approval prompt
+- leaving the pager does not approve anything; import separately asks `Import this preset anyway?`
 
-Non-interactive runs fail closed unless `--allow-exec` is passed.
+Non-interactive runs fail closed unless `--allow-exec` is passed. An incomplete interactive review
+also fails closed; independently inspect the bundle, then rerun with `--allow-exec` only when its
+contents are trusted.
 
 After a real import finishes, `noticenterctl` runs:
 

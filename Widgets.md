@@ -25,8 +25,8 @@ interval.
 
 Default top-to-bottom order:
 
-1. Sliders (`[widgets.volume]`, `[widgets.brightness]`)
-2. Media (`[media]`, when enabled and an active player is present)
+1. Media (`[media]`, when enabled and an active player is present)
+2. Sliders (`[widgets.volume]`, `[widgets.brightness]`)
 3. Toggles (`[[widgets.toggles]]`)
 4. Stats (`[[widgets.stats]]`)
 5. Cards (`[[widgets.cards]]`)
@@ -74,9 +74,9 @@ Widget grids use fixed column counts by default, but those counts are configurab
 ```toml
 [widgets]
 toggle_layout = "horizontal" # horizontal | vertical
-toggle_columns = 4
-stat_columns = 2
-card_columns = 2
+toggle_columns = 2
+stat_columns = 3
+card_columns = 1
 ```
 
 - `toggle_layout = "horizontal"` keeps icon and label side by side
@@ -100,6 +100,9 @@ For tighter themes, reduce horizontal sizing in `widgets.css` first:
 - left/right padding
 - left/right margins
 - long labels that do not wrap
+
+For a start-to-finish composition and theming workflow, see
+[Build Your Setup](Build-Your-Setup).
 
 ## Media layouts
 
@@ -138,6 +141,16 @@ Layout presets:
 - `stacked`: keeps art and metadata above a lower control strip
 - `showcase`: uses a wider card with a dedicated action rail on the right
 - `player`: uses centered top art with a lower transport dock and no player-switch nav by default
+
+When the position fields are `auto` and `card_height_px` is omitted, each preset starts with:
+
+| Layout | Artwork | Controls | Player navigation | Card height |
+| --- | --- | --- | --- | --- |
+| `carousel` | start | inline | external | 72 px |
+| `inline` | start | bottom | with controls | 92 px |
+| `stacked` | top | bottom | with controls | 112 px |
+| `showcase` | start | side | with controls | 96 px |
+| `player` | top | bottom | hidden | 208 px |
 
 Composition notes:
 - `layout` picks the default shell
@@ -300,17 +313,18 @@ cmd = "builtin:memory"
 - Files must be regular, non-executable, and no larger than 2 MiB.
 - Symlink escapes are rejected.
 - Absolute paths, parent traversal, `file://` paths, and remote URLs are rejected.
+- SVG files cannot embed or reference secondary images, including namespaced `<image>` elements.
 
-Good examples:
+Good examples (choose one value for an entry):
 
-```toml
+```text
 icon_asset = "assets/ram.svg"
 icon_asset = "icons/hud/memory.png"
 ```
 
 Rejected examples:
 
-```toml
+```text
 icon_asset = "../ram.svg"
 icon_asset = "/home/user/Pictures/ram.svg"
 icon_asset = "file:///tmp/ram.svg"
@@ -428,6 +442,11 @@ Default slider backends:
   `pactl subscribe`
 - Brightness: `brightnessctl -m`, `brightnessctl s {value}%`
 
+Default slider presentation:
+- both sliders show the current numeric value
+- both sliders use `10` decorative segments and show min/max sublabels
+- Volume uses `MUTE` / `MAX`; Brightness uses `MIN` / `MAX`
+
 Default toggles:
 - Wi-Fi: `nmcli radio wifi`, `nmcli radio wifi on`, `nmcli radio wifi off`,
   watch `nmcli -t monitor`
@@ -442,13 +461,13 @@ Default toggles:
   be overridden with `UNIXNOTIS_BLUE_LIGHT_TEMP`.
 
 Default stats:
-- CPU: `builtin:cpu`
-- RAM: `builtin:memory`
-- Battery: `builtin:battery`
+- CPU: `kind = "cpu"`, `builtin:cpu`
+- RAM: `kind = "ram"`, `builtin:memory`
+- Battery: `kind = "battery"`, `builtin:battery`
 
-Default cards:
+Available default cards, disabled in the compact first-install layout:
 - Calendar: built-in GTK calendar
-- Weather: styled card with no built-in data (set `cmd` to populate)
+- Weather: styled card with no built-in data (set `cmd` or `plugin` to populate)
 
 Runtime backend handling:
 - Wi-Fi, Bluetooth, and Airplane are config-owned. UnixNotis runs the commands configured in
@@ -472,6 +491,11 @@ Runtime backend handling:
 - Simple commands run directly (no shell).
 - Commands containing shell syntax are run through `sh -c`.
 - Simple commands are faster and avoid shell overhead.
+- Every blocking, asynchronous, and shell-backed widget command starts with the active UnixNotis
+  config directory as its working directory.
+- A path-like program such as `scripts/cpu-temp` is resolved from that config directory. Bare
+  program names such as `sensors` still use `PATH`, and a relative program path that escapes the
+  config directory is blocked.
 
 Simple commands can still use quoted arguments and leading environment assignments:
 
@@ -488,10 +512,10 @@ When a pipeline is required, use an explicit shell command:
 cmd = "sh -c 'sensors | awk \"/Package id 0/ { print $4 }\"'"
 ```
 
-If that pipeline uses a config-local script, include the config directory explicitly:
+Config-local scripts therefore stay portable inside shell pipelines:
 
 ```toml
-cmd = "sh -c '${XDG_CONFIG_HOME:-$HOME/.config}/unixnotis/scripts/cpu-temp | awk \"{ print $1 }\"'"
+cmd = "sh -c 'scripts/cpu-temp | awk \"{ print $1 }\"'"
 ```
 
 Plugin `command` fields are stricter than normal widget commands. They must be simple shell-free
@@ -519,10 +543,18 @@ parse_mode = "auto" # auto | percent | ratio
 
 Notes:
 - `{value}` is replaced with the slider value.
-- `parse_mode = "ratio"` treats `0.0..=1.0` output as a percentage.
+- The parser accepts optional `+`/`-` signs, leading-dot decimals, and scientific notation, so
+  custom ranges such as `-12.5..=12.5` retain negative command output.
+- `parse_mode = "ratio"` multiplies numeric output by `100` unless that token has an explicit `%`.
 - `parse_mode = "percent"` treats command output as a direct percent value.
-- `parse_mode = "auto"` uses the shared parser for common `wpctl`, `pactl`, and `brightnessctl`
-  output shapes.
+- `parse_mode = "auto"` prefers an explicit percent token. A positive decimal at or below `5.0`
+  is treated as a normalized ratio for common `wpctl` output, but an ordinary negative decimal is
+  not multiplied automatically; use explicit `ratio` mode when negative normalized values are
+  intended.
+- Parsed values are clamped to the configured range. Non-finite output is ignored.
+- Non-finite, reversed, or equal config bounds are reset to `0.0..=100.0`. A non-finite, zero,
+  negative, or larger-than-range step is replaced by the largest valid fallback no greater than
+  `1.0`.
 - `segments` is capped at `64`.
 - `sublabel_min` and `sublabel_max` are trimmed and capped at `32` characters.
 - Runtime watcher backfill only applies to stock `wpctl` volume defaults or the legacy

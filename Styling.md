@@ -12,6 +12,10 @@ The theme path is additive:
 Theme authors can keep writing legacy-safe CSS or use modern GTK CSS features for cleaner,
 more reusable theme files.
 
+For a design-first workflow that connects panel structure, content, palette, component styling,
+state testing, and preset export, start with [Build Your Setup](Build-Your-Setup). This page is the
+CSS reference for that workflow.
+
 ## CSS files
 
 Theme files are stored under `$XDG_CONFIG_HOME/unixnotis`:
@@ -49,6 +53,22 @@ Popup UI:
 2. `popup.css`
 
 Later files override earlier rules.
+
+## Transitions and keyframe animations
+
+UnixNotis theme files can use the transition and keyframe features accepted by the installed GTK4
+CSS runtime. Motion is entirely a presentation concern: `config.toml` chooses which surfaces and
+states exist, while component CSS decides whether those states change immediately, ease between
+values, or animate on a loop.
+
+Use transitions for hover, checked, active, playing, and focus feedback. Use `@keyframes` sparingly
+for an intentional ambient effect, and attach the animation to a stable UnixNotis class rather than
+visible text or a fragile widget position. `noticenterctl css-check` validates these declarations
+through the real CSS path.
+
+See [Build Your Setup](Build-Your-Setup#optional-pass-add-motion-with-a-purpose) for a small motion
+recipe and [Glitchy Glow](Example-Five-Glitchy-Glow) for a preset with active panel, card, and empty
+state animations.
 
 ## Theme tokens
 

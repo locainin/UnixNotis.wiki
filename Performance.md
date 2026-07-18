@@ -101,9 +101,18 @@ tracking down CPU usage during animated panel opens.
 
 ## CSS validation cost
 
-`noticenterctl css-check` caches GTK parse results for unchanged active CSS files. The lint,
-runtime, and geometry checks still run so stale warnings do not survive config edits, but repeated
-theme validation should avoid reparsing files that did not change.
+`noticenterctl css-check` caches GTK parse results for unchanged active CSS files. Local
+`@import` dependencies are part of the cache identity, so editing an imported stylesheet invalidates
+the parent result too. Dependency discovery is bounded to 256 imported files, 32 levels, and 64 MiB
+of imported CSS per active root.
+
+The lint, runtime, and geometry checks still run so stale warnings do not survive config edits, but
+repeated theme validation should avoid reparsing files whose complete local import graph did not
+change.
+
+The optional on-disk parse cache reads and writes at most 8 MiB and retains at most 256 entries.
+Least-recently-used entries are discarded first, so old canonical paths cannot grow the cache
+without bound. Invalid, oversized, linked, or non-regular cache files are safely ignored.
 
 ## Prefer simple commands
 

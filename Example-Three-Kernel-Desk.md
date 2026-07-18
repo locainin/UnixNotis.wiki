@@ -49,10 +49,30 @@ noticenterctl preset import kernel-desk.unixnotis --allow-exec --except widgets.
 noticenterctl preset import kernel-desk.unixnotis --allow-exec --except scripts
 ```
 
+## What to Study
+
+- Information hierarchy before decoration: six compact stats feed into enabled Kernel Pulse and
+  Toolchain cards, while Storage Map and Hot Process remain disabled examples ready to opt into
+- Cheap local telemetry readers. The bundled scripts use `/proc`, `/sys`, `ps`, `df`, and installed
+  compiler tools to produce short network, thermal, uptime/load, process, storage, and toolchain
+  summaries
+- A static hardware-console treatment built from monospace type, small two-to-four-pixel radii, fine scanline
+  grids, beveled highlights, inset borders, and restrained amber/blue accents
+- Stable state hooks, including kind-specific toggle colors and `:backdrop` rules that preserve
+  control outlines when the panel loses focus
+
+Use [Build Your Setup](Build-Your-Setup) to keep the information architecture while replacing its
+machine-specific readers. This is the example to study for dense local data, not motion: its theme
+defines no transitions or keyframe animations.
+
 ## Notes
 
 - Import creates a backup of the current UnixNotis config before overwriting files
 - `preset import` runs `css-check` after import so broken theme files are surfaced right away
 - The bundled scripts were checked with `shellcheck`
-- This preset was validated with `noticenterctl css-check` before publishing
-- This example is meant to be imported as a bundle, not rebuilt by hand from pasted code blocks
+- Current `css-check` finds no CSS errors, but warns that the fixed toggle grid may ask GTK to widen
+  the nominal 420 px panel
+- The Night toggle's three blue-light helper files are not part of this bundle. A normal installed
+  UnixNotis startup can provision the shipped helpers at those standard paths; custom deployments
+  should provide, replace, or disable them explicitly
+- The bundle is the source of truth for the exact preview; remix its layers instead of transcribing it

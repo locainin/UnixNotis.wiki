@@ -12,37 +12,69 @@
 
 ## Internal module layout
 
-- `crates/unixnotis-center/src/dbus/`: D-Bus backoff, command, seed, and type helpers.
-- `crates/unixnotis-center/src/runtime/`: application startup and coalesced config/CSS reload handling.
-- `crates/unixnotis-center/src/ui/icons/`: desktop icon indexing, resolution, missing-icon handling,
-  and live icon updates.
-- `crates/unixnotis-center/src/ui/init/`: panel construction wiring, keyboard handling, search setup,
-  timing, and startup actions.
-- `crates/unixnotis-popups/src/app/`: popup startup, reload coalescing, runtime glue, and startup tests.
-- `crates/unixnotis-popups/src/dbus/`: popup D-Bus connection, retry, seed, command, and type helpers.
-- `crates/unixnotis-popups/src/ui/`: entry, icon, stack reconciliation, state, and window geometry modules.
-- `crates/unixnotis-installer/src/app/`: installer UI flow, event handlers, state, and worker actions.
-- `crates/unixnotis-installer/src/service_manager/`: systemd, dinit, runit, and s6 backend contracts.
-- `crates/unixnotis-installer/src/paths/`: install root, binary path, and service backend discovery.
-- `crates/unixnotis-installer/src/checks/`: session, GTK, shell, and service-manager readiness checks.
+- `crates/unixnotis-center/src/control/`: D-Bus client, reconnect backoff, commands, seed state, and
+  subscriptions.
+- `crates/unixnotis-center/src/diagnostics/`: panel debug and performance-probe reporting.
+- `crates/unixnotis-center/src/media/`: grouped media API, MPRIS transport, runtime state, and
+  artwork policy.
+- `crates/unixnotis-center/src/runtime/`: application startup and runtime coordination.
+- `crates/unixnotis-center/src/ui/notifications/`: notification models, rows, store mutations, and
+  list views.
+- `crates/unixnotis-center/src/ui/panel/`: panel shell, actions, keyboard behavior, search, layout,
+  notices, and visibility.
+- `crates/unixnotis-center/src/ui/reload/`: config/CSS refresh and reload-notice lifecycle.
+- `crates/unixnotis-center/src/ui/media/` and `ui/widgets/`: media presentation and configurable
+  widget presentation.
+- `crates/unixnotis-popups/src/app/`: popup startup, reload coalescing, and runtime glue.
+- `crates/unixnotis-popups/src/dbus/`: popup D-Bus connection, retry, seed, commands, and types.
+- `crates/unixnotis-popups/src/ui/`: reload handling, icon resolution, popup reconciliation, state,
+  and window geometry.
+- `crates/unixnotis-core/src/config/panel/`: panel configuration, section order, and action metadata.
+- `crates/unixnotis-core/src/config/layout/`: shared anchor/margin primitives and popup layout.
+- `crates/unixnotis-core/src/config/loading/`: config I/O, diagnostics, and versioned migrations.
+- `crates/unixnotis-core/src/config/runtime/sanitize/`: runtime sanitization passes.
+- `crates/unixnotis-core/src/config/widgets/`: slider, toggle, stat, card, and plugin schemas.
+- `crates/unixnotis-core/src/config/appearance/icon_assets/`: bounded icon path validation and
+  raster/SVG decoding policy.
+- `crates/unixnotis-core/src/model/`: notification, image, and D-Bus view models.
 - `crates/unixnotis-ui/src/css/`: CSS loading, provider stacking, and watcher helpers.
 - `crates/unixnotis-ui/src/icons/`: shared desktop application icon indexing.
-- `crates/unixnotis-core/src/model/`: notification model helpers split into image, notification, and type modules.
-- `crates/unixnotis-core/src/config/`: config loading, versioned migrations, defaults, media settings,
-  widget schemas, and runtime cleanup.
-- `crates/unixnotis-core/src/config/layout/`: panel and popup layout schemas.
-- `crates/unixnotis-core/src/config/widgets/`: slider, toggle, stat, card, and plugin schemas.
-- `crates/unixnotis-core/src/config/runtime/sanitize/`: runtime sanitize passes and focused sanitize tests.
-- `crates/unixnotis-center/src/media/`: MPRIS discovery, cache, event loop, metadata, policy, schedule, and snapshot handling.
-- `crates/unixnotis-daemon/src/daemon/auth/`: control-plane caller authorization and trusted binary checks.
-- `crates/unixnotis-daemon/src/daemon/control/`: panel control, DND, inhibitors, query, and clear-all helpers.
-- `crates/unixnotis-daemon/src/daemon/notifications/`: freedesktop notification payload, sender, and limit helpers.
+- `crates/unixnotis-daemon/src/daemon/auth/`: control-plane caller authorization and trusted binary
+  checks.
+- `crates/unixnotis-daemon/src/daemon/control/`: panel control, DND, inhibitors, queries, and
+  clear-all helpers.
+- `crates/unixnotis-daemon/src/daemon/notifications/`: freedesktop notification server, payload,
+  sender, and limit helpers.
 - `crates/unixnotis-daemon/src/child_process/`: center and popup child supervision.
-- `crates/unixnotis-daemon/src/sound/`: backend detection, sound-source resolution, and playback limits.
-- `crates/unixnotis-daemon/src/trial_mode/`: temporary takeover and restore of another notification daemon.
-- `crates/noticenterctl/src/css_check/`: active-theme validation, cache, lint, and geometry checks.
-- `crates/noticenterctl/src/preset/`: preset archive, export, import, inspect, and portability checks.
-- `crates/unixnotis-installer/src/actions/`: install, config backup/restore, environment sync, Hyprland, and build acceleration actions.
+- `crates/unixnotis-daemon/src/sound/`: backend detection, sound-source resolution, and playback
+  limits.
+- `crates/unixnotis-daemon/src/trial_mode/`: temporary takeover and restoration of another
+  notification daemon.
+- `crates/noticenterctl/src/app/`: local-versus-control command routing.
+- `crates/noticenterctl/src/css_check/`: active-theme validation, dependency-aware cache, lint, and
+  geometry checks.
+- `crates/noticenterctl/src/doctor/`: config, CSS, D-Bus, service-manager, and bounded-log checks.
+- `crates/noticenterctl/src/preset/`: archive, export, import, inspect, and portability checks.
+- `crates/unixnotis-installer/src/actions/`: install, config backup/restore, environment sync,
+  Hyprland, binary discovery, and build acceleration.
+- `crates/unixnotis-installer/src/service_manager/`: backend implementations and installation
+  orchestration for systemd, dinit, runit, and s6.
+
+### Center media architecture
+
+The center keeps the backend under `crates/unixnotis-center/src/media/` separate from the GTK
+presentation under `crates/unixnotis-center/src/ui/media/`. The backend is grouped by
+responsibility:
+
+- `media/api/`: the small UI-facing command handle and media value models.
+- `media/mpris/`: player admission, discovery, process-bound player state, property listeners,
+  command delivery, and metadata parsing.
+- `media/runtime/`: the reconnecting event loop, mutable player state, refresh scheduling, owner
+  replacement, signal dispatch, cache reconciliation, and snapshot publication.
+- `media/art/`: local and remote artwork sources plus network destination policy.
+
+Each group owns a mirrored `tests/` directory. Cross-module behavior is exposed only within its
+group through `pub(super)` boundaries; test access should not widen the public media API.
 
 ## Build and test
 

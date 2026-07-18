@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Installation](Installation)
+- [Build Your Setup](Build-Your-Setup)
 - [Configuration](Configuration)
 - [Styling](Styling)
 - [Widgets](Widgets)

@@ -71,8 +71,21 @@ Authorization checks use the D-Bus sender identity supplied by the session bus. 
 - the caller executable lives in the trusted install/build directory
 - in normal mode, the executable still matches the startup snapshot for that path
 
+UID, PID, and the optional stable process descriptor are requested together so they describe one
+bus credential snapshot. On Linux, `ProcessFD` is required: the daemon rejects the call when the
+session bus does not provide it. The descriptor must identify the reported live PID both before and
+after `/proc/<pid>/exe` is read, which prevents an exited process or reused PID from changing the
+executable-path decision. Non-Linux builds retain the existing PID-based process-path lookup because
+the Linux pidfd interface is unavailable there.
+
 Trial mode relaxes the path check enough for local debug/release rebuilds and `$HOME/.local/bin`
 keybinds, but it still requires a trusted UnixNotis binary name and safe file metadata.
+
+This authorization is defense in depth inside one desktop account, not a hard isolation boundary
+against arbitrary code already running as that same UID. Same-user code can inherit or deliberately
+share a bus connection, and executable-path identity does not prove which code controls that
+connection. A strict same-user boundary requires kernel-enforced separation such as distinct users,
+a constrained broker, or an LSM policy.
 
 ### State
 

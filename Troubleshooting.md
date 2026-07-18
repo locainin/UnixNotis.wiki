@@ -1,5 +1,30 @@
 # Troubleshooting
 
+## Start with doctor
+
+Run the complete independent diagnostic set in the affected graphical session:
+
+```sh
+noticenterctl doctor --verbose
+```
+
+Use `noticenterctl doctor --json` when attaching a machine-readable report. Doctor checks config,
+active theme paths, CSS, session-bus ownership, the UnixNotis control interface, service artifacts,
+service status, and log availability without stopping after the first failure.
+
+Systemd verbose reports include at most 30 sanitized user-journal lines and 32 KiB total output.
+Dinit, runit, s6-rc, manual, and unknown launches are status-only because the installed UnixNotis
+service artifacts do not configure persistent manager logging. That limitation is an informational
+note and does not make doctor fail. Reproduce those failures by running `unixnotis-daemon` in a
+terminal, or configure logging through the selected service manager.
+
+If doctor reports `UnixNotis control access denied`, confirm that the command comes from the same
+installed UnixNotis build as the running daemon. The daemon intentionally rejects uninstalled
+development clients such as `target/debug/noticenterctl`; use `$HOME/.local/bin/noticenterctl` after
+installing the current build through the normal installer path. On Linux, the session bus must also
+provide a stable `ProcessFD` credential for the caller. UnixNotis rejects the control call instead of
+falling back to a PID-only lookup when that credential is unavailable.
+
 ## Validate config without opening the UI
 
 Use the daemon check path when the config may be broken:
@@ -14,6 +39,7 @@ This is the fastest way to separate config problems from compositor or service-m
 
 ## Panel fails to open
 
+- Run `noticenterctl doctor --verbose` and start with the first error-severity check.
 - Confirm the session type is Wayland: `echo $XDG_SESSION_TYPE`.
 - Confirm GTK4 + gtk4-layer-shell are installed.
 - Confirm the compositor allows layer-shell surfaces.
@@ -95,14 +121,30 @@ This is the fastest way to separate config problems from compositor or service-m
   - explicit command paths outside the UnixNotis config root
   - archive path traversal
   - symlink escape paths
+  - conflicting file/parent payload paths
+  - SVG icon assets that reference secondary images
 - If import warns that the preset contains executable commands or bundled scripts:
-  - choose `Inspect executable content now?` to open the review pager
-  - inspect the runnable config slots and bundled script text
-  - quit the pager with `q`
+  - choose `Inspect executable content now?` to open the bounded review in UnixNotis's trusted
+    secure `less` command
+  - `$PAGER` is intentionally ignored; without trusted `less`, the review prints safely to stderr
+  - inspect every runnable config slot and every bundled file available to those commands
+  - if the review is marked incomplete, ordinary approval is disabled; inspect the bundle
+    independently before deciding whether to rerun with `--allow-exec`
+  - quit `less` with `q`; closing it never counts as import approval
   - only continue when the source is trusted
 - Non-interactive imports fail on executable content unless `--allow-exec` is passed.
-- If import warns about CSS asset references, decide whether the shared theme is meant to
-  depend on files outside the UnixNotis config root or on remote URLs before continuing.
+- Relative and embedded CSS images are decoded and rewritten to validated PNG assets during import.
+  Missing, unsupported, malformed, executable, or oversized image inputs fail before writes begin.
+- If import rejects outside-root, host-local, or remote CSS references, decide whether those
+  dependencies are intentional. Only a trusted interactive rerun with `--allow-external-css` can
+  reach the confirmation prompt; non-interactive imports remain fail-closed.
+- Quoted and `url(...)` imports are checked, including escaped `url` and `@import` token names.
+  Ambiguous escaped payloads are rejected rather than guessed.
+- CSS files with more than 4,096 URL or import references are rejected rather than building an
+  unbounded review list.
+- Compressed bundles above 96 MiB, decompressed streams above 80 MiB, extension metadata above
+  1 MiB, individual payloads above 16 MiB, or combined payloads above 64 MiB are rejected before
+  import writes begin.
 - Real imports run `noticenterctl css-check` afterwards, so a successful import can still end with
   a CSS validation failure if the shared theme itself is broken.
 
@@ -121,7 +163,7 @@ This is the fastest way to separate config problems from compositor or service-m
 - If export warns about host-specific command paths, let `noticenterctl` rewrite them in the
   bundled `config.toml` unless the preset is intentionally machine-local.
 - If export warns about outside CSS asset references, check whether the theme depends on images
-  outside `$XDG_CONFIG_HOME/unixnotis`.
+  or imported stylesheets outside `$XDG_CONFIG_HOME/unixnotis`.
 - `--except` paths are relative to the UnixNotis config root. Good examples:
   - `installer.toml`
   - `widgets.css`
@@ -212,6 +254,8 @@ This is the fastest way to separate config problems from compositor or service-m
 
 ## Installer service-manager errors
 
+- Run `noticenterctl doctor --verbose --service-manager <manager>` so artifact, status, D-Bus, and
+  log-availability results stay in one report.
 - `systemd --user` is the default. If the machine does not use systemd user services, rerun the
   installer with `--service-manager dinit`, `--service-manager runit`, or `--service-manager s6`.
 - For repeated runs, set `UNIXNOTIS_SERVICE_MANAGER` to the chosen backend.
@@ -223,6 +267,8 @@ This is the fastest way to separate config problems from compositor or service-m
   available. Also confirm the live root exists, or set `UNIXNOTIS_S6RC_LIVE_DIR`.
 - If session environment sync fails, run the installer from the target Wayland session. The
   installer requires `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`.
+- If a source install fails while preparing release binaries, use the final lines in the TUI log
+  pane. The pane follows the newest Cargo output automatically.
 
 ## Hyprland startup block is missing
 

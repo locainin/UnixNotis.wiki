@@ -2,9 +2,10 @@
 
 `noticenterctl` talks to the UnixNotis control plane over D-Bus.
 
-Two command families are local-only and do not depend on D-Bus:
+Three command families start locally and do not require a healthy daemon before they can report:
 
 - `css-check`
+- `doctor`
 - `preset ...`
 
 The installer has its own small CLI. It is separate from `noticenterctl`:
@@ -81,10 +82,41 @@ cargo run --release -p noticenterctl -- open-panel
 - `inhibit <reason> [--scope <all|popups>]`
 - `uninhibit <id>`
 - `list-inhibitors`
-- `css-check`
+- `css-check [--config <path>]`
+- `doctor [--json] [--verbose] [--service-manager <auto|systemd|dinit|runit|s6|manual>] [--config <path>]`
 - `preset export <name.unixnotis> [--except <path> ...] [--force]`
 - `preset inspect <name.unixnotis>`
-- `preset import <name.unixnotis> [--except <path> ...] [--dry-run] [--allow-exec]`
+- `preset import <name.unixnotis> [--except <path> ...] [--dry-run] [--allow-exec] [--allow-external-css]`
+
+## Doctor diagnostics
+
+`doctor` runs independent checks for the active config path, config schema and adjustments, theme
+paths, CSS, the session bus, notification and control owners, the control proxy and `GetState`, the
+selected service artifact, service status, and persistent-log availability. One failed check does
+not stop the remaining checks.
+
+```sh
+noticenterctl doctor
+noticenterctl doctor --verbose
+noticenterctl doctor --json
+noticenterctl doctor --service-manager dinit
+noticenterctl doctor --config "$HOME/.config/unixnotis-alt/config.toml"
+```
+
+The JSON format contains a top-level `schema_version` value of `1` and preserves stable check IDs
+and severities.
+Warnings, config adjustments, and unavailable persistent logs keep exit status zero. Objective hard
+failures such as rejected config or an unreachable required D-Bus service return exit status one.
+
+Auto selection checks `UNIXNOTIS_SERVICE_MANAGER`, installed UnixNotis service artifacts, and active
+status probes. If more than one backend matches, doctor lists every candidate and asks for an explicit
+`--service-manager` instead of guessing.
+
+With `--verbose`, systemd collection uses the resolved `UNIXNOTIS_DAEMON_UNIT` value and reads no
+more than 30 sanitized journal lines, 512 characters per line, and 32 KiB total. The installed dinit,
+runit, and s6-rc artifacts do not configure persistent manager logs, so their reports stay
+status-only and provide a terminal-reproduction hint. Manual and unknown launches behave the same
+way.
 
 ## Debug logging
 
@@ -123,7 +155,14 @@ noticenterctl list-inhibitors
 
 ## CSS validation
 
-`css-check` follows the active theme files from `config.toml`:
+`css-check` follows the active theme files from `config.toml`. Pass `--config <path>` to validate an
+explicit profile instead of the active/default configuration:
+
+```sh
+noticenterctl css-check --config "$HOME/.config/unixnotis-alt/config.toml"
+```
+
+Theme slots:
 - `[theme].base_css`
 - `[theme].panel_css`
 - `[theme].popup_css`
@@ -158,7 +197,9 @@ Pipes, redirected output, `NO_COLOR`, `CLICOLOR=0`, and `TERM=dumb` stay plain t
 
 Checks include:
 - GTK parse errors
-- cached GTK parse results for unchanged active CSS files
+- cached GTK parse results for unchanged active CSS files and their local `@import` dependencies
+- bounded `@import` discovery with regular-file, depth, file-count, and total-byte limits
+- case-insensitive import discovery shared with preset inspection so cache invalidation matches GTK
 - duplicate selectors and duplicate properties, including nested `@media`, `@supports`, `@layer`,
   `@container`, and `@document` blocks
 - unsupported or risky GTK size expressions, especially percentage-based layout values and
@@ -255,7 +296,8 @@ Preset commands also do extra validation:
 - export blocks outside theme paths and outside explicit command paths
 - export can rewrite host-specific command paths in the bundled `config.toml`
 - import blocks path traversal and config-root escapes
-- import warns when bundled CSS asset refs leave the config root or use remote URLs
+- import rejects CSS asset refs that leave the config root or use remote URLs unless
+  `--allow-external-css` is supplied in an interactive terminal
 - import pauses for an executable-content review when the bundle carries commands or scripts
 - import creates backups for overwritten files
 - import runs `css-check` after a real import
@@ -263,12 +305,26 @@ Preset commands also do extra validation:
 Interactive import behavior for executable content:
 
 - if the bundle contains command-bearing config fields or bundled scripts, import warns before any write starts
-- `Inspect executable content now?` opens a pager using `$PAGER` or `less`
-- the review page shows the runnable config slots and bundled script payloads
+- `Inspect executable content now?` opens a trusted fixed `less` command with secure mode enabled
+- the import ignores `$PAGER` and removes pager startup hooks and history settings
+- systems without trusted `less` fall back to bounded terminal-safe output on stderr
+- the review inventories every recognized runtime command and every bundled file available to those
+  commands, including file mode, byte length, and BLAKE3 metadata
+- complete command and UTF-8 file bodies are shown up to 64 KiB each, with terminal and
+  bidirectional controls rendered visibly
+- complete review output is capped at 8 MiB; an oversized command, opaque file, oversized text
+  file, or aggregate overflow marks the review incomplete and stops before final approval
 - leaving the pager does not approve the import by itself
 - `Import this preset anyway?` is the final trust decision
 
 Non-interactive imports fail closed on executable content unless `--allow-exec` is passed.
+An incomplete interactive review also requires a separate rerun with `--allow-exec`.
+`--allow-exec` permits the files to be imported; it does not execute commands during import.
+
+Local and embedded CSS images are decoded under bounded image limits and rewritten to validated
+PNG assets before import. External CSS references remain disabled by default. The
+`--allow-external-css` expert override still shows every external reference and requires terminal
+confirmation; it does not make a non-interactive import approve those dependencies automatically.
 
 For a full workflow guide, see `Presets`.
 

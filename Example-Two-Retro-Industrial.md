@@ -49,9 +49,29 @@ noticenterctl preset import retro-industrial.unixnotis --allow-exec --except wid
 noticenterctl preset import retro-industrial.unixnotis --allow-exec --except installer.toml
 ```
 
+## What to Study
+
+- Physical state without motion. Raised hard shadows become inset shadows when a toggle is checked,
+  so the control reads as pressed even though the theme defines no transitions or keyframes
+- An opaque concrete-and-paper palette with square geometry, heavy black outlines, brick red and
+  mechanic blue signals, and intentionally transparent glow tokens
+- Component-specific metaphors in `widgets.css`: mechanical-gauge sliders, physical switches, an
+  LCD-like weather card, a paper-schedule calendar, and an inline media player styled as a radio
+  console
+- Pattern used as material rather than animation. Repeating gradients create hatch and scanline
+  texture while fixed offset shadows provide the depth
+
+The media rules live in `widgets.css`; this older bundle's `media.css` is only a marker. When
+remixing, move media-only rules into `media.css` so each file has one owner. Use
+[Build Your Setup](Build-Your-Setup) to carry the physical-control language into a new widget set.
+
 ## Notes
 
 - Import creates a backup of the current UnixNotis config before overwriting files
 - `preset import` runs `css-check` after import so broken theme files are surfaced right away
-- This preset was validated with `noticenterctl css-check` before publishing
-- This example is meant to be imported as a bundle, not rebuilt by hand from pasted code blocks
+- Current `css-check` finds no CSS errors, but warns that the fixed four-column toggle grid may ask
+  GTK to widen the nominal 420 px panel
+- The Bluetooth actions expect unbundled `unixnotis-bluetooth-on` and
+  `unixnotis-bluetooth-off` wrappers. The Night helpers are also absent from the bundle, although a
+  normal installed UnixNotis startup can provision its shipped helpers at those standard paths
+- The bundle is the source of truth for the exact preview; remix its layers instead of transcribing it

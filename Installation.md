@@ -53,6 +53,20 @@ Installer actions:
 The installer shows the current UnixNotis version in the welcome screen and performs a best-effort
 GitHub release check. A failed update check does not block installation.
 
+Source installs select Cargo binary targets rather than assuming every executable has a matching
+package name. The progress screen keeps the newest build output visible, so a failed compile shows
+the final Cargo diagnostic instead of only the first setup lines. Subprocess readers retain at most
+32 KiB from one physical line and drain the remainder without growing that buffer. Each retained
+line is then sanitized for terminal and bidirectional controls and capped at 8,192 characters before
+the TUI wraps or stores it.
+
+Release manifests, workspace installer metadata, Cargo target discovery, install, and uninstall all
+share one fixed managed-binary policy. An entry must be one supported filename, never an absolute
+path or a name containing path components. Source-root discovery parses `[workspace].members` and
+requires the real daemon and core crate paths; crate names in comments do not identify a checkout.
+When Cargo target metadata is available, an explicit installer list must match real workspace
+binary targets, and an empty target inventory never broadens what may be copied or removed.
+
 ### Reset and restore
 
 The installer’s **Reset config** option opens a submenu:
@@ -123,6 +137,18 @@ Backend notes:
 For dinit, runit, and s6, verify the service state after installation. These backends are
 newer than the systemd path and depend more heavily on the user service setup already
 running correctly.
+
+Use one command to verify the selected artifact, status, D-Bus owners, and config:
+
+```sh
+noticenterctl doctor --verbose --service-manager dinit
+noticenterctl doctor --verbose --service-manager runit
+noticenterctl doctor --verbose --service-manager s6
+```
+
+Systemd verbose diagnostics include a small bounded journal window. The generated dinit, runit, and
+s6-rc artifacts do not install logger services or persistent log buffers, so doctor reports status
+and an informational log-unavailable note for those backends.
 
 ### Session environment
 
@@ -247,8 +273,8 @@ Use the command that matches the selected backend and local service layout.
 
 Run the installer and select uninstall to stop UnixNotis and remove:
 
-- `unixnotis-daemon`, `unixnotis-popups`, `unixnotis-center`, and `noticenterctl` from the selected
-  user binary directory
+- `unixnotis-daemon`, `unixnotis-popups`, `unixnotis-center`, `unixnotis-css-validate`, and
+  `noticenterctl` from the selected user binary directory
 - service-manager artifacts created for systemd, dinit, runit, or s6
 - installer-managed Hyprland bootstrap and shell `PATH` blocks
 - the persisted UnixNotis DND state file and its directory when that directory becomes empty
