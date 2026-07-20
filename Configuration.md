@@ -182,6 +182,7 @@ For a complete design workflow, see [Build Your Setup](Build-Your-Setup).
 - `title`: main panel header text.
 - `subtitle`: optional secondary header text. Empty hides it.
 - `search_placeholder`: placeholder shown in the panel search entry.
+- `search_magnifier_icon`: GTK icon name for the search field's UnixNotis-owned magnifier.
 - `search_visible`: show the search entry by default instead of only after using the search action.
 - `action_row_visible`: show or hide the compact utility action row below the header.
 - `notification_section_visible`: wrap the notification list in a titled card-like section.
@@ -201,6 +202,11 @@ For a complete design workflow, see [Build Your Setup](Build-Your-Setup).
 - `action_order`: left-to-right header action order using `widgets`, `dnd`, `clear`, `search`, `close`.
 - `focus_action`, `dnd_action`, `clear_action`, `search_action`, `close_action`: per-action
   label/icon/tooltip/icon-only settings.
+- `dnd_menu_triggers`: gestures that open the timed-DND menu. Supported values are `right-click`,
+  `long-press`, and `keyboard`. The default is only `right-click`; an empty list disables the menu.
+- `dnd_menu_choices`: ordered timed-DND entries. An empty list disables the menu without changing
+  the normal left-click DND toggle.
+- `[panel.notification_metadata]`: runtime text and format strings for notification metadata.
 - `[panel.margin]`: margins in logical pixels.
 
 Action customization example:
@@ -221,6 +227,77 @@ icon = "system-search-symbolic"
 tooltip = "Toggle search"
 icon_only = true
 ```
+
+Timed-DND menu example:
+
+```toml
+[panel]
+dnd_menu_triggers = ["right-click"]
+
+[[panel.dnd_menu_choices]]
+mode = "duration"
+label = "Focus block"
+minutes = 45
+
+[[panel.dnd_menu_choices]]
+mode = "tomorrow"
+label = "Until tomorrow morning"
+hour = 8
+minute = 0
+
+[[panel.dnd_menu_choices]]
+mode = "indefinite"
+label = "Until disabled"
+```
+
+`duration` choices accept `1..=525600` minutes. `tomorrow` choices accept a 24-hour `hour` and
+`minute` and always target the next calendar day. Blank labels are removed. Duplicate triggers are
+ignored, and at most 16 choices are retained after sanitization.
+
+The timed-DND menu can also be restyled in `panel.css` through stable UnixNotis hooks:
+
+```css
+/* Popover shell and arrow */
+.unixnotis-dnd-menu > contents,
+.unixnotis-dnd-menu > arrow { }
+
+/* Layout, heading, rows, indefinite row, and its separator */
+.unixnotis-dnd-menu-content { }
+.unixnotis-dnd-menu-title { }
+.unixnotis-dnd-menu-choice { }
+.unixnotis-dnd-menu-choice-indefinite { }
+.unixnotis-dnd-menu-separator { }
+```
+
+GTK themes often give buttons a stock `background-image`. A custom row background should set both
+`background-color` and `background-image` so the system-theme layer does not remain visible.
+
+Notification metadata and search icon example:
+
+```toml
+[panel]
+notification_metadata_visible = true
+search_magnifier_icon = "edit-find-symbolic"
+
+[panel.notification_metadata]
+critical_label = "PRIORITY"
+low_label = "LOW"
+normal_label = "INFO"
+relative_now = "now"
+relative_minutes = "{value}m"
+relative_hours = "{value}h"
+relative_days = "{value}d"
+transient_label = "TRANSIENT"
+live_label = "LIVE"
+history_label = "ARCHIVE"
+action_count_one = "{count} ACTION"
+action_count_many = "{count} ACTIONS"
+```
+
+`{value}` receives the relative-time count and `{count}` receives the visible action count. Empty
+metadata values hide their optional badge. The search glyph and clear button are UnixNotis-owned
+controls, so themes can target `.unixnotis-panel-search-magnifier` and
+`.unixnotis-panel-search-clear` without depending on GTK's private search-entry structure.
 
 Commented panel controls example:
 
@@ -290,6 +367,7 @@ Defaults:
 - `title = "Notifications"`
 - `subtitle = ""`
 - `search_placeholder = "Search app, title, or message"`
+- `search_magnifier_icon = "system-search-symbolic"`
 - `search_visible = false`
 - `action_row_visible = true`
 - `notification_section_visible = false`
@@ -305,6 +383,8 @@ Defaults:
 - `section_order = ["notifications", "widgets"]`
 - `widget_order = ["media", "sliders", "toggles", "stats", "cards"]`
 - `action_order = ["widgets", "dnd", "clear", "search"]`
+- `dnd_menu_triggers = ["right-click"]`
+- `dnd_menu_choices` contains 30-minute, 1-hour, 2-hour, tomorrow-at-08:00, and indefinite entries
 - `close_on_blur = false`
 - `close_on_click_outside = true`
 - `respect_work_area = true`
@@ -549,6 +629,9 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
   non-empty
 - `border_width`: card/control border thickness.
 - `card_radius`: card corner radius.
+- `[theme.notification_corners]`: true diagonal cuts for panel notification cards and popup cards.
+  Each of `top_left`, `top_right`, `bottom_right`, and `bottom_left` is a logical-pixel cut capped at
+  `512`. The default is `0` for every corner.
 - `surface_alpha`, `surface_strong_alpha`, `card_alpha`.
 - `shadow_soft_alpha`, `shadow_strong_alpha`.
 
@@ -560,6 +643,7 @@ Defaults:
 - `media_css = "media.css"`
 - `border_width = 1`
 - `card_radius = 22`
+- `notification_corners = { top_left = 0, top_right = 0, bottom_right = 0, bottom_left = 0 }`
 - `surface_alpha = 0.88`
 - `surface_strong_alpha = 0.96`
 - `card_alpha = 0.94`
@@ -574,6 +658,8 @@ Theme behavior notes:
   theme authors to duplicate the same numbers by hand
 - shared hook classes are available on panel cards, popup cards, and media cards for
   more targeted styling
+- `.unixnotis-cut-corner` identifies the shared angled clipping primitive; existing card hooks stay
+  on the clipped child content
 
 Theme path notes:
 - `noticenterctl css-check` follows the active theme paths from `config.toml` instead of blindly
