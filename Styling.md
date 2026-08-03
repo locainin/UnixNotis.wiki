@@ -321,6 +321,25 @@ Panel card hooks:
 - `.unixnotis-panel-card-has-summary`
 - `.unixnotis-panel-card-has-thumbnail`
 - `.unixnotis-panel-card-no-thumbnail`
+- `.unixnotis-panel-sender-visual`
+
+Media cards use `.unixnotis-media-art-frame` for the bounded artwork surface and `.empty` when a
+player has no art. Native cover art is intentionally given a quiet frame so missing artwork does
+not look like a broken image.
+
+Timed DND menu hooks:
+- `.unixnotis-dnd-menu`
+- `.unixnotis-dnd-menu-content`
+- `.unixnotis-dnd-menu-title`
+- `.unixnotis-dnd-menu-choice`
+- `.unixnotis-dnd-menu-choice-indefinite`
+- `.unixnotis-dnd-menu-separator`
+
+Inline reply hooks:
+- `.unixnotis-inline-reply`
+- `.unixnotis-inline-reply-entry`
+- `.unixnotis-inline-reply-send`
+- `.unixnotis-inline-reply-error`
 
 Slider hooks:
 - `.unixnotis-quick-slider-stack`
@@ -517,9 +536,11 @@ Example:
 
 ## Empty state layout
 
-The empty-state text is configurable in two ways:
+The empty-state text and placement are configurable:
 
-- `panel.empty_text` controls the label text.
+- `panel.empty_text` controls the label used when no notifications exist.
+- `panel.no_matching_text` controls the label used when an active search matches none of the
+  existing notifications.
 - `panel.empty_offset_top` shifts the label down when widgets are visible.
 - `panel.empty_alignment` selects `auto`, `start`, `center`, or `end` placement.
 

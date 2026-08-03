@@ -51,6 +51,10 @@ noticenterctl css-check --config "$HOME/.config/unixnotis-alt/config.toml"
 An explicitly requested file must exist and parse successfully; the commands do not silently fall
 back to built-in defaults when that path is missing or invalid.
 
+Configuration files larger than 1 MiB are rejected before their contents are read or parsed. This
+bound applies at startup, reload, `doctor`, and other config-loading entry points. A rejected reload
+keeps the previous valid configuration active.
+
 ## Reload behavior
 
 - The daemon, panel, and popup UIs watch for config changes.
@@ -115,6 +119,7 @@ height = 84
 # Exact pixel height override for advanced users
 # height_override = 1487
 empty_text = "NO NOTIFICATIONS"
+no_matching_text = "NO MATCHING NOTIFICATIONS"
 empty_offset_top = 24
 
 [popups]
@@ -174,6 +179,7 @@ For a complete design workflow, see [Build Your Setup](Build-Your-Setup).
 - `close_on_click_outside`: hide on outside click (Hyprland only).
 - `respect_work_area`: respects compositor reserved area (Hyprland only).
 - `empty_text`: empty-state label text (supports `\n` for multi-line).
+- `no_matching_text`: label shown when notifications exist but the active search matches none.
 - `empty_offset_top`: top offset when widgets are visible. When no widgets are visible,
   the empty state is centered in the list area.
 - `empty_alignment`: `auto`, `start`, `center`, or `end`.
@@ -184,6 +190,9 @@ For a complete design workflow, see [Build Your Setup](Build-Your-Setup).
 - `search_placeholder`: placeholder shown in the panel search entry.
 - `search_magnifier_icon`: GTK icon name for the search field's UnixNotis-owned magnifier.
 - `search_visible`: show the search entry by default instead of only after using the search action.
+  While search is active, the header count changes from the total (for example `42`) to matching
+  results over total (for example `3 / 42` or `0 / 42`). Searching an actually empty list keeps
+  `empty_text`; only a zero-result search over existing notifications uses `no_matching_text`.
 - `action_row_visible`: show or hide the compact utility action row below the header.
 - `notification_section_visible`: wrap the notification list in a titled card-like section.
 - `notification_list_expand`: let the notification list consume remaining vertical panel space.
@@ -257,9 +266,8 @@ ignored, and at most 16 choices are retained after sanitization.
 The timed-DND menu can also be restyled in `panel.css` through stable UnixNotis hooks:
 
 ```css
-/* Popover shell and arrow */
-.unixnotis-dnd-menu > contents,
-.unixnotis-dnd-menu > arrow { }
+/* Popover shell; the stock menu keeps its arrow disabled */
+.unixnotis-dnd-menu > contents { }
 
 /* Layout, heading, rows, indefinite row, and its separator */
 .unixnotis-dnd-menu-content { }
@@ -361,6 +369,7 @@ Defaults:
 - `width = 420`
 - `keyboard_interactivity = "on-demand"`
 - `empty_text = "NO NOTIFICATIONS"`
+- `no_matching_text = "NO MATCHING NOTIFICATIONS"`
 - `empty_offset_top = 24`
 - `empty_alignment = "auto"`
 - `height = 84`
@@ -497,6 +506,13 @@ Defaults:
   - `disabled`: never fetch remote art
   - `native_only`: allow remote `https` art only for non-browser players
   - `browsers_too`: also allow browser media sessions to fetch remote `https` art
+- `local_art_policy`: controls native player `file://` artwork.
+  - `disabled`: never read local artwork
+  - `exact_executable_only`: require a device/inode-verified executable in
+    `local_art_executable_allowlist`
+  - `all_admitted`: allow bounded local artwork for admitted non-browser players
+- `local_art_executable_allowlist`: absolute executable paths used by
+  `exact_executable_only`; browser players never receive local-file artwork
 
 Defaults:
 - `enabled = true`.
@@ -530,6 +546,8 @@ Defaults:
 - `control_spacing_px = 4`.
 - `navigation_spacing_px = 4`.
 - `remote_art_policy = "native_only"`.
+- `local_art_policy = "all_admitted"`.
+- `local_art_executable_allowlist = []`.
 - Layout-specific automatic placement and card heights are listed in [Widgets](Widgets).
 
 Notes:
@@ -550,7 +568,12 @@ Notes:
   disabled, connection/total timeouts are 2/3 seconds, and response bodies are capped at 2 MiB.
   Remote artwork is skipped when a trusted system `curl` executable is unavailable.
 - Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
-- Browser players with the same PID or same track metadata are collapsed into one entry.
+- Browser bridge records that share an owner or validated source PID are collapsed into one entry.
+  Complete title-and-artist metadata is used only as a bounded fallback when no browser process
+  identity is available, so separate known processes remain separate even when they play the same
+  track.
+- Native local artwork is read only from regular files, with bounded bytes and dimensions; browser
+  players remain denied local-file artwork under every policy mode.
 - The source label and player counter still respect the single-player flags, so those labels can be
   hidden on single-player setups without changing multi-player behavior.
 - `allowlist` and `denylist` also accept the legacy aliases `whitelist` and `blacklist`.

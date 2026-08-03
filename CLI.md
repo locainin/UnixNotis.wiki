@@ -52,6 +52,12 @@ noticenterctl close-panel
 # Toggle DND
 noticenterctl dnd toggle
 
+# Enable DND for a bounded relative duration
+noticenterctl dnd on --for 30m
+
+# Enable DND until the next local 08:00
+noticenterctl dnd on --until 08:00
+
 # Clear all notifications and history
 noticenterctl clear
 
@@ -71,7 +77,7 @@ cargo run --release -p noticenterctl -- open-panel
 - `toggle-panel`
 - `open-panel [--debug <level>]` where level is `critical|warn|info|verbose`
 - `close-panel`
-- `dnd <on|off|toggle>`
+- `dnd <on|off|toggle> [--for <DURATION> | --until <HH:MM>]`
 - `clear`
 - `clear-all`
 - `clear-active`
@@ -87,6 +93,13 @@ cargo run --release -p noticenterctl -- open-panel
 - `preset export <name.unixnotis> [--except <path> ...] [--force]`
 - `preset inspect <name.unixnotis>`
 - `preset import <name.unixnotis> [--except <path> ...] [--dry-run] [--allow-exec] [--allow-external-css]`
+
+## Timed DND
+
+`--for` accepts a positive integer followed by `s`, `m`, `h`, or `d`, with a maximum duration of
+365 days. `--until` accepts a 24-hour local wall-clock time and selects the next valid occurrence,
+including the later occurrence during a repeated daylight-saving hour. Timing flags are valid only
+with `dnd on`; plain `dnd on` remains indefinite.
 
 ## Doctor diagnostics
 

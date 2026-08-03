@@ -30,9 +30,11 @@ Methods:
 Signals:
 - `NotificationClosed(id: u32, reason: u32)`
 - `ActionInvoked(id: u32, action_key: string)`
+- `NotificationReplied(id: u32, reply_text: string)`
 
 Reported capabilities:
 - `actions`
+- `inline-reply`
 - `body`
 - `body-markup`
 - `icon-static`
@@ -92,6 +94,7 @@ a constrained broker, or an LSM policy.
 `ControlState` contains the daemon control-plane state:
 
 - `dnd_enabled` (bool): current Do Not Disturb state.
+- `dnd_expires_at` (i64): future Unix timestamp in seconds, or `0` for indefinite/disabled DND.
 - `history_count` (u32): total history entries.
 - `inhibited` (bool): true when popups are suppressed by an inhibitor.
 - `inhibitor_count` (u32): total active inhibitors.
@@ -107,9 +110,11 @@ a constrained broker, or an LSM policy.
 - `ClosePanel() -> ()`
 - `TogglePanel() -> ()`
 - `SetDnd(enabled: bool) -> ()`
+- `SetDndUntil(expires_at: i64) -> ()`
 - `ToggleDnd() -> ()`
 - `Dismiss(id: u32) -> ()`
 - `InvokeAction(id: u32, action_key: string) -> ()`
+- `ReplyNotification(id: u32, reply_text: string) -> ()`
 - `ClearAll() -> ()`
 - `ClearActive() -> ()`
 - `ClearHistory() -> ()`
@@ -161,6 +166,7 @@ This lets popup clients avoid refreshing on panel-only state changes.
 - `summary` (string)
 - `body` (string)
 - `actions` (`Action[]`)
+- `inline_reply` (`InlineReply`)
 - `urgency` (u8: `0` low, `1` normal, `2` critical)
 - `is_transient` (bool)
 - `image` (`NotificationImage`)
@@ -170,12 +176,25 @@ This lets popup clients avoid refreshing on panel-only state changes.
 - `key` (string)
 - `label` (string)
 
+`InlineReply` contains:
+
+- `available` (bool)
+- `label` (string)
+- `placeholder` (string)
+- `submit_label` (string)
+- `submit_icon` (string)
+
 `NotificationImage` contains:
 
-- `has_image_data` (bool)
-- `image_data` with `width`, `height`, `rowstride`, `has_alpha`, `bits_per_sample`, `channels`, `data`
-- `image_path` (string)
-- `icon_name` (string)
+- `badge_icon` (string): daemon-selected application identity icon
+- `sender_visual` with bounded raster fields (`width`, `height`, `rowstride`, `channels`, `data`)
+- `sender_visual_role`: `none`, `conversation_avatar`, or `application_provided_icon`
+- `content_image` with bounded raster fields for message attachments and screenshots
+
+Sender visuals are presentation-only. Host paths are materialized by the daemon before they reach
+clients, and unresolved, conflicting, relayed, or portal-associated senders cannot cause a host path
+to be opened. Conversation avatars may occupy the prominent communication image slot; an
+application-provided visual remains a decorative thumbnail and never replaces `badge_icon`.
 
 Image data is bounded before it reaches UI clients. Large raw image payloads are rejected, and
 list/history views avoid carrying raw image bytes.
@@ -241,8 +260,20 @@ The daemon persists DND state to:
 
 Writes are atomic (temp + rename) and best-effort durable across power loss.
 
+Timed DND persists the absolute expiration timestamp. A live daemon disables DND when the deadline
+arrives; a restarted daemon restores a future deadline or expires a stale one during startup. Plain
+`SetDnd(true)` and `ToggleDnd()` enable DND indefinitely.
+
 DND affects popup and sound gating. Critical urgency notifications are still allowed to show popups
 and play sound while DND is enabled. Inhibitors are stricter than DND and suppress popups and sound.
+
+### Inline replies
+
+UnixNotis exposes a reply form only for a live notification with an action key named
+`inline-reply`. KDE-compatible placeholder, submit-label, and submit-icon hints are honored when
+present. Reply text is trimmed, limited to one non-empty line and 4 KiB, and delivered through
+`NotificationReplied`. Nonresident notifications are dismissed only after successful delivery;
+resident notifications remain active. History-only entries cannot be replied to.
 
 ### Notification payload limits
 

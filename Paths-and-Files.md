@@ -140,8 +140,9 @@ Installer reset rewrites bundled helper scripts as part of resetting the default
 - `$XDG_STATE_HOME/unixnotis/state.json`
 - Fallback: `$HOME/.local/state/unixnotis/state.json`
 
-This file stores persisted DND state. Writes use a temp file and rename so partially written state
-does not replace the last good value.
+This file stores persisted DND state and an optional absolute expiration timestamp. Writes use a
+temp file and rename so partially written state does not replace the last good value. Future timed
+DND resumes after restart; an elapsed deadline is cleared during startup.
 
 ## Binaries (installer)
 

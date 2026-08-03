@@ -36,15 +36,23 @@
 - `crates/unixnotis-core/src/config/widgets/`: slider, toggle, stat, card, and plugin schemas.
 - `crates/unixnotis-core/src/config/appearance/icon_assets/`: bounded icon path validation and
   raster/SVG decoding policy.
-- `crates/unixnotis-core/src/model/`: notification, image, and D-Bus view models.
+- `crates/unixnotis-core/src/model/`: notification, image, inline-reply, and D-Bus view models.
 - `crates/unixnotis-ui/src/css/`: CSS loading, provider stacking, and watcher helpers.
 - `crates/unixnotis-ui/src/icons/`: shared desktop application icon indexing.
 - `crates/unixnotis-daemon/src/daemon/auth/`: control-plane caller authorization and trusted binary
   checks.
-- `crates/unixnotis-daemon/src/daemon/control/`: panel control, DND, inhibitors, queries, and
-  clear-all helpers.
+- `crates/unixnotis-daemon/src/daemon/control/`: panel control, timed DND, inline replies,
+  inhibitors, queries, and clear-all helpers.
 - `crates/unixnotis-daemon/src/daemon/notifications/`: freedesktop notification server, payload,
   sender, and limit helpers.
+- `crates/unixnotis-daemon/src/daemon/notifications/ingress/payload/`: bounded notification
+  construction split into build, expiration, sanitization, visual materialization, and mirrored
+  tests.
+- `crates/unixnotis-daemon/src/daemon/notifications/ingress/payload/visuals.rs` keeps conversation
+  avatars, decorative application visuals, and message content separate; clients receive bounded
+  pixels rather than sender-controlled filesystem paths.
+- `crates/unixnotis-center/src/media/runtime/`: owner-deduplicated MPRIS discovery, snapshot
+  selection, refresh scheduling, and bounded artwork policy.
 - `crates/unixnotis-daemon/src/child_process/`: center and popup child supervision.
 - `crates/unixnotis-daemon/src/sound/`: backend detection, sound-source resolution, and playback
   limits.
@@ -71,6 +79,9 @@ responsibility:
   command delivery, and metadata parsing.
 - `media/runtime/`: the reconnecting event loop, mutable player state, refresh scheduling, owner
   replacement, signal dispatch, cache reconciliation, and snapshot publication.
+- Browser-backed MPRIS entries are deduplicated by owner/source process identity when available;
+  normalized title-and-artist metadata is only a bounded fallback when process identity is absent.
+  This keeps one browser alias from becoming one card while preserving separate known processes.
 - `media/art/`: local and remote artwork sources plus network destination policy.
 
 Each group owns a mirrored `tests/` directory. Cross-module behavior is exposed only within its
