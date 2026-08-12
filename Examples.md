@@ -6,6 +6,11 @@ Each example page links to a `.unixnotis` preset bundle. Importing a preset is
 the preferred path because the bundle carries the matching config, CSS, assets,
 and scripts together.
 
+Each downloadable bundle is refreshed with the CLI used to produce that archive. Inspect and re-export a changed setup
+before publishing it so the config, CSS paths, defaults, scripts, and assets stay together.
+`theme.toml`, when present locally, is compatibility metadata only; normal preset export does not
+need or include it.
+
 For a guided path that starts with a blank design brief instead of an existing theme, see
 [Build Your Setup](Build-Your-Setup).
 
@@ -18,6 +23,10 @@ For a guided path that starts with a blank design brief instead of an existing t
 | [Kernel Desk](Example-Three-Kernel-Desk) | dense monospace telemetry with small, beveled surfaces | none; state is communicated through color and depth | six local system-reader scripts, including two disabled card ideas |
 | [Anime Styled](Example-Four-Anime-Styled) | position-bound art cards with readability overlays | short toggle state transitions; no repeating animation | three active card images and eight plugin-backed widgets |
 | [Glitchy Glow](Example-Five-Glitchy-Glow) | animated cyber console with an intentionally glitching empty state | three active keyframe loops plus interaction transitions | cached market/weather readers and one active card image |
+
+The bundles in this repository are re-exported with the target CLI. Their contents are intentionally
+dependency-based: unused files are not copied into a new archive. Inspect the archive itself rather
+than relying on a file count that can change when a preset is re-exported.
 
 Start with the example whose design problem matches the intended setup, not necessarily the one
 whose colors are closest. Palette, geometry, content, and behavior can be borrowed independently.
@@ -45,9 +54,10 @@ A useful reading order is:
 4. `widgets.css` and `media.css` for controls, cards, and player treatment
 5. `assets/` for portable artwork and `scripts/` for local behavior
 
-When remixing, keep one clear owner for each idea. A borrowed palette belongs in `base.css`; a
-borrowed media shell needs matching `[media]` config and `media.css`; a custom card may also need its
-script and asset.
+When remixing, import into a disposable configuration, edit the resulting config/theme files, run
+validation, and export a new bundle. Keep one clear owner for each idea. A borrowed palette belongs
+in `base.css`; a borrowed media shell needs matching `[media]` config and `media.css`; a custom card
+may also need its script and asset.
 
 Protect local pieces during import with repeatable `--except` options:
 

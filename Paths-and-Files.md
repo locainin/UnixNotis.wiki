@@ -20,10 +20,15 @@ Leading `~` is expanded in config paths that support it, such as sound file path
 - `$XDG_CONFIG_HOME/unixnotis/widgets.css` (fallback: `$HOME/.config/unixnotis/widgets.css`)
 - `$XDG_CONFIG_HOME/unixnotis/media.css` (fallback: `$HOME/.config/unixnotis/media.css`)
 
+The installer provisions missing active CSS files and preserves existing regular files. The live
+watcher follows the configured paths, including contained custom subdirectories and existing
+external regular files. A missing or unsafe external file is not created and uses the embedded
+fallback instead.
+
 Legacy notes:
 - `[theme].style_css` is accepted as an alias for `[theme].base_css`.
-- If `base.css` is missing and an old non-empty `style.css` exists, startup uses the old contents
-  and tries to rename the legacy file to `style.css.bak`.
+- UnixNotis does not automatically migrate a standalone legacy `style.css`; copy wanted rules into
+  the configured `base_css` file.
 
 ## Widget assets
 
@@ -127,12 +132,42 @@ Installer reset rewrites bundled helper scripts as part of resetting the default
   - Default:
     - `[backups] keep = 3`
 
+## Service-manager environment
+
+Session environment files are owned by the selected service manager rather than by the UnixNotis
+theme directory. Their exact location depends on the backend:
+
+- systemd user manager: imported user-manager environment, inspect with
+  `systemctl --user show-environment`;
+- dinit: environment is attached to the generated user service and its boot enablement;
+- runit: files under the managed service directory selected by `UNIXNOTIS_RUNIT_SERVICE_DIR`,
+  `SVDIR`, or `$HOME/.config/service`;
+- s6-rc: files under the configured `UNIXNOTIS_S6_DATA_DIR` and live root selected by
+  `UNIXNOTIS_S6RC_LIVE_DIR`.
+
+Use `noticenterctl sync-session-environment` to write the current compositor values. Do not copy
+these files into `config.toml`; see [Service Managers and Session Environment](Service-Managers-and-Session-Environment).
+
+## Reset and exported stock themes
+
+Use `noticenterctl preset reset-config --yes` for an unattended transactional reset. It backs up
+existing files at the fixed stock targets `config.toml`, the five standard CSS files, and the four
+`scripts/unixnotis-blue-light-*` helpers before replacement. It does not reset CSS files at custom
+`[theme]` paths, remove `theme.toml`, or remove custom assets and exported directories. The installer
+restore flow restores files present in the selected snapshot to validated contained paths and
+reapplies mode `0755` to helper scripts; unsafe or missing entries are skipped with warnings.
+
+Older setups may contain `unixnotis-stock`, `stock-theme`, or `stock-theme-v2`. These are ordinary
+export directories, not runtime modes. Check active `[theme]` paths and run `noticenterctl css-check`
+before removing one. `noticenterctl theme export-stock` creates a fresh editable export and refuses
+to overwrite an existing destination.
+
 ## Backups (reset/restore)
 
-- Backups live under: `$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD`
-- Fallback: `$HOME/.config/unixnotis/Backup-YYYY-MM-DD`
-- Multiple resets on the same day add a numeric suffix:
-  - `Backup-YYYY-MM-DD-001`, `Backup-YYYY-MM-DD-002`, ...
+- Backups live under: `$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD-HHMMSS[-NNN]`
+- Fallback: `$HOME/.config/unixnotis/Backup-YYYY-MM-DD-HHMMSS[-NNN]`
+- The optional `-NNN` suffix is added only when backups collide in the same second. Examples:
+  - `Backup-YYYY-MM-DD-HHMMSS-001`, `Backup-YYYY-MM-DD-HHMMSS-002`, ...
 - Old backups are pruned to the configured keep count.
 
 ## State
@@ -150,6 +185,7 @@ DND resumes after restart; an elapsed deadline is cleared during startup.
 - `$HOME/.local/bin/unixnotis-center`
 - `$HOME/.local/bin/unixnotis-popups`
 - `$HOME/.local/bin/noticenterctl`
+- `$HOME/.local/bin/unixnotis-svg-renderer`
 
 ## Release archives
 
@@ -163,6 +199,7 @@ bin/
   unixnotis-center
   unixnotis-popups
   noticenterctl
+  unixnotis-svg-renderer
 ```
 
 `unixnotis-release.json` declares the bundled runtime binary names. The installer refuses to treat

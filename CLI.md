@@ -2,11 +2,15 @@
 
 `noticenterctl` talks to the UnixNotis control plane over D-Bus.
 
-Three command families start locally and do not require a healthy daemon before they can report:
+Five command families start locally and do not require a healthy daemon before they can report:
 
 - `css-check`
 - `doctor`
 - `preset ...`
+- `theme ...`
+- `sync-session-environment ...`
+
+`preset reset-config` is local-only and uses the same transactional core operation as the installer.
 
 The installer has its own small CLI. It is separate from `noticenterctl`:
 
@@ -83,6 +87,9 @@ cargo run --release -p noticenterctl -- open-panel
 - `clear-active`
 - `clear-history`
 - `dismiss <id>`
+- `explain-notification <id>`
+- `refresh-applications`
+- `sync-session-environment [--service-manager <auto|systemd|dinit|runit|s6|manual>]`
 - `list-active [--full]`
 - `list-history [--full]`
 - `inhibit <reason> [--scope <all|popups>]`
@@ -93,13 +100,76 @@ cargo run --release -p noticenterctl -- open-panel
 - `preset export <name.unixnotis> [--except <path> ...] [--force]`
 - `preset inspect <name.unixnotis>`
 - `preset import <name.unixnotis> [--except <path> ...] [--dry-run] [--allow-exec] [--allow-external-css]`
+- `preset reset-config [--yes]`
+- `theme export-stock [--output <directory>]`
 
 ## Timed DND
 
 `--for` accepts a positive integer followed by `s`, `m`, `h`, or `d`, with a maximum duration of
 365 days. `--until` accepts a 24-hour local wall-clock time and selects the next valid occurrence,
 including the later occurrence during a repeated daylight-saving hour. Timing flags are valid only
-with `dnd on`; plain `dnd on` remains indefinite.
+with `dnd on`; plain `dnd on` remains indefinite. The time is interpreted in the local timezone.
+An already-passed `--until` value means the next local occurrence, not an immediate cancellation.
+Invalid durations, missing units, invalid clock values, and timing flags on `dnd off` or `dnd toggle`
+are rejected before the DND state changes.
+
+## Session environment synchronization
+
+Run this from the compositor session when a service manager cannot see the graphical environment:
+
+```sh
+noticenterctl sync-session-environment
+noticenterctl sync-session-environment --service-manager systemd
+```
+
+It validates `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`, imports the supported session variables, and
+writes them through the selected service-manager backend. See [Service Managers and Session
+Environment](Service-Managers-and-Session-Environment) for backend paths and restart commands.
+
+## Reset configuration
+
+```sh
+# Interactive confirmation
+noticenterctl preset reset-config
+
+# Unattended reset
+noticenterctl preset reset-config --yes
+```
+
+The command creates a recoverable snapshot before atomically replacing the stock target set:
+`config.toml`, `base.css`, `panel.css`, `popup.css`, `widgets.css`, `media.css`, and the four
+`scripts/unixnotis-blue-light-*` helpers. Non-interactive execution without `--yes` fails rather
+than assuming consent. Files outside those fixed targets, including exported themes, `theme.toml`,
+assets, and custom files at other paths, are not removed; an existing file at a fixed target is
+overwritten with the current default and included in the snapshot. Restore is performed from the
+installer UI and restores eligible bundled scripts with mode `0755`.
+
+## Notification diagnostics
+
+Use `explain-notification` for the daemon's attribution, interaction, popup-admission, renderer, and
+delivery-stage decision for one active id:
+
+```sh
+noticenterctl explain-notification 42
+```
+
+The output is diagnostic only. It does not authorize an action or bypass a generation check. Read
+`display_name` as the UI label, `desktop_id` and assurance as local association evidence, and
+`claimed_name`/`badge_icon` as presentation input. `reason` and `diagnostic_detail` explain why a
+sender is unresolved, conflicting, relayed, or denied. Action, default activation, and inline-reply
+policies are independent. Run `refresh-applications` after changing desktop files or icon themes.
+
+## Refresh application associations
+
+Rebuild the daemon's desktop-application index immediately after installing, removing, or editing a
+`.desktop` file, changing an application badge association, or installing an icon theme:
+
+```sh
+noticenterctl refresh-applications
+```
+
+The command changes local association data only. It does not rewrite notification payloads or grant
+an application new action authority.
 
 ## Doctor diagnostics
 
@@ -107,6 +177,11 @@ with `dnd on`; plain `dnd on` remains indefinite.
 paths, CSS, the session bus, notification and control owners, the control proxy and `GetState`, the
 selected service artifact, service status, and persistent-log availability. One failed check does
 not stop the remaining checks.
+
+With `--verbose`, also read the categories separately: configuration/CSS, session D-Bus ownership,
+private control authorization, compositor environment, service-manager state, and recent service
+logs. A warning about unavailable persistent logs is expected for backends that do not install a
+logger; an authorization or missing-environment failure requires repair.
 
 ```sh
 noticenterctl doctor
@@ -165,6 +240,10 @@ noticenterctl uninhibit "$TOKEN"
 # Inspect current inhibitors
 noticenterctl list-inhibitors
 ```
+
+The D-Bus scopes are `0` for all notification output and `1` for popup presentation. The configured
+`[inhibit].mode` is separate: `no_popups` retains notifications while hiding popups, while `drop_all`
+discards incoming notifications during inhibition.
 
 ## CSS validation
 

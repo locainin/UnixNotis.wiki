@@ -2,10 +2,12 @@
 
 Welcome to the UnixNotis wiki.
 
-UnixNotis is a Wayland-first notification system with a D-Bus daemon, a control-center
-panel, toast popups, shareable presets, and installer-managed startup. The default
-install path targets `systemd --user`, with newer user-service backends available for
-dinit, runit, and s6 setups.
+UnixNotis is a Wayland-first notification stack with a D-Bus daemon, control-center panel, popup
+renderer, CLI, preset tooling, and installer-managed user service.
+
+This wiki tracks the `dev` baseline: configuration schema 5, GTK 4.18 or newer, generation-safe
+notification controls, live five-layer CSS, validated avatars and notification images, timed DND, and systemd, dinit,
+runit, and s6 user-service backends.
 
 This wiki is written as user documentation. It focuses on how to install, configure,
 style, troubleshoot, and share a UnixNotis setup.
@@ -18,6 +20,10 @@ style, troubleshoot, and share a UnixNotis setup.
 - [Styling](Styling)
 - [Paths and Files](Paths-and-Files)
 - [Presets](Presets)
+- [Upgrade Guide](Upgrade-Guide)
+- [Notification Lifecycle](Notification-Lifecycle)
+- [Theming and Security](Theming-and-Security)
+- [Service Managers and Session Environment](Service-Managers-and-Session-Environment)
 
 ## Creating something new?
 
@@ -33,6 +39,9 @@ style, troubleshoot, and share a UnixNotis setup.
 - [CLI](CLI)
 - [Presets](Presets)
 - [D-Bus API](D-Bus-API)
+- [Notification Lifecycle](Notification-Lifecycle)
+- [Theming and Security](Theming-and-Security)
+- [Service Managers and Session Environment](Service-Managers-and-Session-Environment)
 
 ## Looking to contribute?
 

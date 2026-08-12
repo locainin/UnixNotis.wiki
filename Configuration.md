@@ -14,19 +14,22 @@ Locations:
 Current configurations should declare the schema at the document root:
 
 ```toml
-config_version = 2
+config_version = 5
 
 [general]
 log_level = "info"
 ```
 
-UnixNotis treats an unversioned file as a pre-schema configuration and preserves the historic
-panel, widget, slider, card, and media defaults for omitted fields. This keeps existing themes from
-changing shape after an upgrade. A partial file that intentionally wants current defaults must set
-`config_version = 2`. Explicit values always win over migration defaults, and a schema newer than
-the installed UnixNotis build is rejected instead of being guessed.
+UnixNotis requires the current schema marker. An unversioned file or a file declaring any older or
+newer schema is rejected instead of being silently migrated or guessed. A partial file that wants
+current defaults must still declare `config_version = 5`; omitted fields then receive the current
+defaults. Keep a copy of the old file before adding the marker because a schema change can also
+change the meaning of existing fields.
 
-If the file is missing, built-in defaults are used. Unknown keys are ignored and logged.
+If the file is missing, built-in defaults are used. Unknown keys are ignored and logged. A misspelled
+key can therefore leave its default active; check the logs or run `noticenterctl doctor --verbose`
+after changing configuration. Runtime CSS always comes from the configured stylesheet paths; the
+exported theme manifest is not needed to activate local files.
 Runtime sanitization clamps out-of-range values to safe limits.
 Some layout values are also clamped at runtime. For example, the panel keeps a minimum
 usable width even if `config.toml` asks for something smaller.
@@ -100,7 +103,7 @@ Invalid zero or negative dimensions usually reset to the default before clamping
 ## Minimal example
 
 ```toml
-config_version = 2
+config_version = 5
 
 [general]
 log_level = "info"
@@ -197,7 +200,12 @@ For a complete design workflow, see [Build Your Setup](Build-Your-Setup).
 - `notification_section_visible`: wrap the notification list in a titled card-like section.
 - `notification_list_expand`: let the notification list consume remaining vertical panel space.
 - `notification_metadata_visible`: show optional metadata lanes on panel notification cards.
-- `notification_thumbnails_visible`: show optional image thumbnails on panel notification cards.
+- `notification_thumbnails_visible`: show optional content/decorative image thumbnails on panel
+  notification cards. Default: `false`.
+- `notification_avatars_visible`: show daemon-validated conversation avatars in the 56×56 px lead
+  image slot. Default: `true`. This is independent from `notification_thumbnails_visible`.
+- `reduced_motion`: disable panel, row, inline-reply, and media marquee transitions. This is an
+  explicit UnixNotis preference; it is not inferred from a desktop setting. Default: `false`.
 - `clear_button_placement`: `action-row`, `notification-header`, or `hidden`.
 - `quick_actions_label`: heading above toggle buttons. Empty hides the heading.
 - `system_status_label`: heading above stat cards. Empty hides the heading.
@@ -330,9 +338,10 @@ clear_button_placement = "notification-header"
 # clear_button_placement = "action-row"
 # clear_button_placement = "hidden"
 
-# Show metadata lanes and thumbnails on panel notification cards
+# Show metadata lanes and optional content thumbnails on panel notification cards
 notification_metadata_visible = true
-notification_thumbnails_visible = true
+notification_thumbnails_visible = false
+notification_avatars_visible = true
 
 # Optional passive footer label; leave empty to hide it
 footer_label = "synced from desktop"
@@ -435,14 +444,21 @@ Defaults:
 - `critical_timeout_ms = none`
 - `allow_click_through = false`
 
-Expiration behavior:
-- a notification timeout of `0` means never expire
-- a positive notification timeout is used as milliseconds
+Expiration behavior uses separate banner and active-record clocks:
+- a notification timeout of `0` means no automatic banner hide and no automatic active close
+- a positive timeout hides the popup after the requested duration and closes the active record after
+  the same duration for non-critical notifications, whether or not they are resident
+- a positive timeout hides a critical popup after the requested duration but leaves its active record
+  available
 - a negative notification timeout asks UnixNotis to use config defaults
 - normal and low urgency use `default_timeout_ms`
-- critical urgency uses `critical_timeout_ms`; if it is unset, critical notifications do not
-  auto-expire
-- resident notifications never auto-expire
+- critical urgency uses `critical_timeout_ms`; an unset value leaves the critical popup visible and
+  the active record open
+- under the negative/default policy, non-critical transient notifications close after the configured
+  popup duration when that duration is positive, even when resident; ordinary non-transient records
+  remain active after the banner hides
+- `resident` controls dismissal after actions and replies. It does not cancel an explicit positive
+  expiration timeout
 
 ### [history]
 - `max_entries`: history capacity.
@@ -568,7 +584,9 @@ Notes:
   disabled, connection/total timeouts are 2/3 seconds, and response bodies are capped at 2 MiB.
   Remote artwork is skipped when a trusted system `curl` executable is unavailable.
 - Browser remote art stays off by default because webpage-controlled metadata can choose the art URL.
-- Browser bridge records that share an owner or validated source PID are collapsed into one entry.
+- Browser bridge records are collapsed using process identity first. A Plasma bridge may provide a
+  validated `kde:pid` source hint for the real browser process; the helper's owner PID is not used
+  as the browser identity when a source hint exists.
   Complete title-and-artist metadata is used only as a bounded fallback when no browser process
   identity is available, so separate known processes remain separate even when they play the same
   track.
@@ -610,25 +628,34 @@ remote_art_policy = "browsers_too"
 
 ### [sound]
 - `enabled`.
+- `allow_file_hints`: allow sender-provided `sound-file` hints when the directory policy also allows
+  them.
+- `allowed_file_hint_dirs`: config-relative or absolute directories that contain permitted hint files.
 - `default_name`: freedesktop sound theme name.
 - `default_file`: sound file path (relative to config dir when not absolute).
 - `default_dir`: directory containing sound files.
 
 Defaults:
 - `enabled = true`
+- `allow_file_hints = false`
+- `allowed_file_hint_dirs = []`
 - `default_name = "message-new-instant"`
 - `default_file = none`
 - `default_dir = none`
 
 Sound source order:
-- notification `sound-file` hint
+- an allowed notification `sound-file` hint
 - notification `sound-name` hint
 - configured `default_file`
 - first supported file in `default_dir`, sorted by file name
 - configured `default_name`
 
-Supported file extensions are `wav`, `ogg`, `oga`, `mp3`, `flac`, `m4a`, and `aac`. Sound files
-must be regular files and are ignored when larger than `16 MiB`.
+Configured default files may use `wav`, `ogg`, `oga`, `mp3`, `flac`, `m4a`, or `aac`. All sound
+files must be regular files and are ignored when larger than `16 MiB`. Sender-provided
+`sound-file` hints are disabled by default; enabling them still requires the resolved path to stay
+under one of `allowed_file_hint_dirs`, use a local regular file, remain within the size limit, and
+be an uncompressed PCM WAV file. Invalid or disallowed hints fall back to `sound-name` and then the
+configured defaults.
 
 Backends are detected once at daemon startup:
 - `canberra-gtk-play`: supports sound names and files
@@ -648,8 +675,8 @@ Theme CSS file names resolve relative to the config directory. Alpha values are 
 - Active theme files do not have to end in `.css`, but using the standard names keeps output and
   troubleshooting easier to follow
 - `style_css` is accepted as a legacy alias for `base_css`
-- legacy `style.css` is migrated to `style.css.bak` when `base.css` is missing and the old file is
-  non-empty
+- UnixNotis does not automatically migrate a standalone legacy `style.css` file; copy any wanted
+  rules into the configured `base_css` file
 - `border_width`: card/control border thickness.
 - `card_radius`: card corner radius.
 - `[theme.notification_corners]`: true diagonal cuts for panel notification cards and popup cards.
@@ -674,9 +701,8 @@ Defaults:
 - `shadow_strong_alpha = 0.64`
 
 Theme behavior notes:
-- existing themes still work through the legacy GTK color path
-- GTK runtimes with custom property support can use additive `--unixnotis-*` custom properties
-- the installer reports modern GTK CSS support as available on GTK 4.16+
+- configured CSS files are always the runtime source; no theme manifest opt-in is needed
+- GTK 4.18+ supplies the custom-property theme contract
 - those runtime values stay aligned with the `[theme]` config knobs instead of forcing
   theme authors to duplicate the same numbers by hand
 - shared hook classes are available on panel cards, popup cards, and media cards for
@@ -694,6 +720,8 @@ Theme path notes:
   actually checked
 - It accepts valid modern GTK CSS such as supported `var(...)` and `calc(...)` usage
   instead of treating them like blanket bad input
+- Missing, empty, unsafe, oversized, or unreadable files use the embedded fallback for that layer;
+  the process continues running and the watcher remains active
 
 ### [widgets]
 - `density`: `comfortable` or `compact`. Default: `compact`. Compact mode reduces section and non-interactive card

@@ -67,6 +67,66 @@ notification_section_visible = true
 The title fields do not change which widgets are shown. They only control the text rendered above
 the matching section.
 
+## Notification interaction
+
+The notification section is a live view of active daemon records. It supports grouping, stacking,
+search, timed DND controls, validated actions, and inline reply when a sender advertises the
+extension.
+
+### Grouping and stacking
+
+Notifications with the same daemon-selected group key share an application header. A collapsed
+group shows the newest foreground card with measured rear layers; expanding it reveals each active
+generation in order. The stack is a visual presentation only: every action still targets an exact
+`(id, generation)` pair.
+
+Singleton notifications use the same application-header ownership as grouped notifications. The
+header owns the application identity and trust state; the card owns the sender avatar, message text,
+content image, close control, and actions. Card height follows visible content rather than a fixed
+per-application size.
+
+### Search
+
+When `[panel].search_visible = true`, the search control filters notification summaries, bodies,
+application labels, and supported attribution text. Search is case-insensitive and updates the list
+as text changes. A zero-match message is shown instead of an empty gap. Clearing the query restores
+the previous active list and grouping state.
+
+### DND and timed DND
+
+The DND control changes popup and sound admission while keeping ordinary active notifications in the
+panel. The timed DND popover accepts a relative duration or a local end time. An expired deadline is
+cleared during startup; critical notifications may still be admitted according to configuration.
+
+### Inline reply
+
+Inline reply is a KDE-compatible extension, not a requirement of the base Freedesktop interface. The
+reply field appears only when the notification advertises a supported reply action and the daemon's
+policy allows it.
+
+- Enter submits the current text through the generation-aware control path;
+- Escape cancels the editor when the current UI exposes a cancel action;
+- the send button performs the same submission as Enter;
+- empty or oversized text is rejected before delivery;
+- a pending or failed submission keeps the active notification available for retry;
+- a same-id replacement invalidates the old editor instead of sending to the new generation;
+- a successful reply removes a non-resident notification after delivery, while resident notifications
+  remain active.
+
+If the sender has disappeared or the generation is stale, the daemon rejects the reply safely. The
+field should be reopened from the current panel row rather than retrying an old editor.
+
+### Images and scrolling
+
+Conversation avatars use the 56×56 px lead slot beside the message column. Content attachments and
+decorative application visuals use the optional thumbnail setting and never displace a valid
+conversation avatar. Historical rows clear sender pixels, so an archived row can intentionally have
+no image.
+
+The notification list preserves the user's logical position when rows are rebuilt. Scrolling over
+sliders, media controls, and other interactive widgets remains available to those controls; it does
+not turn a pointer movement into a notification-list reset.
+
 ## Layout behavior
 
 Widget grids use fixed column counts by default, but those counts are configurable:
@@ -176,7 +236,11 @@ Browser notes:
 - `browser_tokens` decides which player names are treated as browsers
 - tokens are matched by name segment, so `edge` matches `microsoft-edge` without matching
   unrelated words such as `knowledge`
-- browser players with the same PID or same track metadata are collapsed into one media entry
+- browser players are deduplicated by process identity first. Direct browser players use their
+  owner PID; a recognized Plasma bridge may use its `kde:pid` source hint. The bridge helper PID is
+  not used as the browser identity when a source hint exists.
+- complete title-and-artist metadata is only a bounded fallback when no browser process identity is
+  available, so independent processes remain separate even when they report the same track
 - `remote_art_policy = "native_only"` is the default, so browser artwork URLs stay blocked unless
   explicitly allowed with `remote_art_policy = "browsers_too"`
 
@@ -186,6 +250,9 @@ Theme notes:
   points to it
 - Rust owns allocation safety and prevents a long title or wide media child from changing panel
   width; `media.css` owns the visual treatment
+- Native local cover art is admitted by default through `local_art_policy = "all_admitted"`; browser
+  local-file artwork remains denied under every policy. Public HTTPS artwork is native-only unless
+  `remote_art_policy = "browsers_too"` is selected explicitly.
 - single-player cards hide external player arrows and return that width to the title lane
 - native MPRIS changes use a short transition merge, followed by a bounded stable refresh that
   replaces stale title, artist, and artwork data after a skip

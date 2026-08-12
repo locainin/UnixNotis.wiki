@@ -5,12 +5,14 @@ This guide covers installation, trial runs, and manual builds.
 ## Requirements
 
 - Wayland session.
-- GTK4 + gtk4-layer-shell (pkg-config: `gtk4-layer-shell-0`).
+- GTK 4.18 or newer plus gtk4-layer-shell (pkg-config: `gtk4-layer-shell-0`).
 - D-Bus session bus.
 - A supported user service manager for installer-managed startup.
   - default: `systemd --user`
   - supported alternatives: `dinit --user`, user runit, and user s6-rc
 - Rust toolchain for builds and the installer.
+- The `unixnotis-svg-renderer` helper is included in release archives and is installed beside the
+  daemon, center, popup, and CLI binaries.
 
 Optional widget backends:
 - `wpctl` or `pactl` for volume.
@@ -22,6 +24,16 @@ Optional widget backends:
   UnixNotis creates editable helper scripts under the config directory when the shipped default
   Night toggle points at them.
 
+Check the GTK version before starting an installation:
+
+```sh
+pkg-config --modversion gtk4
+```
+
+The installer refuses GTK 4.17 and older before writing binaries, service files, or configuration.
+The same baseline is used by `gtk4` and `gdk4-wayland`; removing the version check does not make an
+older runtime compatible.
+
 ## Installer (recommended)
 
 Downloaded release archives include `unixnotis-installer` at the archive root and the runtime
@@ -32,7 +44,8 @@ binaries under `bin/`. Extract the archive, keep the files together, and run:
 ```
 
 The archive also includes `unixnotis-release.json`. The installer checks that manifest and the
-listed bundled binaries before copying anything into `$HOME/.local/bin`.
+listed bundled binaries, including `unixnotis-svg-renderer`, before copying anything into
+`$HOME/.local/bin`.
 
 When installing from a source checkout, the installer builds and installs binaries, writes config
 and theme files, and manages the selected user service:
@@ -44,10 +57,14 @@ cargo run --release -p unixnotis-installer
 Installer actions:
 - builds release binaries from source, or verifies bundled release binaries from an archive
 - installs to `$HOME/.local/bin`
-- writes config, theme files, and default helper scripts under `$XDG_CONFIG_HOME/unixnotis`
+- writes `config.toml`, contained active CSS layers, and default helper scripts under
+  `$XDG_CONFIG_HOME/unixnotis`; an external configured stylesheet is never created or replaced
+- follows existing `[theme]` paths during repair, preserves existing regular files, and never
+  follows an unsafe external path or symlink
 - adds a managed PATH block to the active shell startup file and `.profile` when needed
 - writes and enables the selected user-service artifacts
 - syncs the live Wayland session environment before starting the daemon
+- installs and verifies the bounded `unixnotis-svg-renderer` helper used for local SVG artwork
 - adds a managed Hyprland startup block when an active Hyprland config is found
 
 The installer shows the current UnixNotis version in the welcome screen and performs a best-effort
@@ -71,11 +88,29 @@ binary targets, and an empty target inventory never broadens what may be copied 
 
 The installer’s **Reset config** option opens a submenu:
 
-- **Reset to defaults**: overwrites `config.toml` and theme CSS with bundled defaults.
-- **Restore backup**: replaces current files with a selected backup snapshot.
+- **Reset to defaults**: backs up and atomically replaces the fixed stock targets: `config.toml`,
+  `base.css`, `panel.css`, `popup.css`, `widgets.css`, `media.css`, and the four
+  `scripts/unixnotis-blue-light-*` helpers. CSS files at custom `[theme]` paths are not reset.
+- **Restore backup**: restores files present in the selected snapshot to validated contained paths.
+  Script targets are validated and written with mode `0755`; missing or unsafe entries are skipped
+  with warnings.
 
 Backups are created during reset and stored under:
-`$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD`
+`$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD-HHMMSS[-NNN]`
+
+The optional `-NNN` suffix is added only when another reset backup is created in the same second.
+
+The same reset operation is available without the installer UI:
+
+```sh
+noticenterctl preset reset-config
+noticenterctl preset reset-config --yes
+```
+
+`--yes` is required for non-interactive use. Reset does not delete `theme.toml`, exported theme
+directories, custom assets, or unrelated files outside the fixed stock targets. It reports the
+backup path. The installer restore flow restores the files present in that snapshot and reapplies
+helper-script executable permissions.
 
 Retention is controlled by `$XDG_CONFIG_HOME/unixnotis/installer.toml`:
 
@@ -97,6 +132,9 @@ Build acceleration details:
 - Clippy is forwarded directly to avoid wrapper argument conflicts
 
 ### Service manager selection
+
+For the manager-specific environment files, status commands, and recovery steps, see
+[Service Managers and Session Environment](Service-Managers-and-Session-Environment).
 
 `systemd --user` is the default and remains the most tested path. Non-systemd
 setups can select another backend:
@@ -165,6 +203,15 @@ The installer imports only the session values UnixNotis needs:
 `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` are required for installation from a live session.
 For systemd and dinit, the values are imported through the manager. For runit and s6, they
 are written into backend-owned `env` files before the service starts.
+
+After a compositor restart or a manager migration, synchronize explicitly:
+
+```sh
+noticenterctl sync-session-environment
+```
+
+The command must run from the active compositor session. It does not create a fake display or copy
+credentials from an unrelated shell.
 
 ### Shell PATH
 
@@ -293,6 +340,6 @@ refuses to remove it automatically and prints the path for manual review.
 ## First-run checklist
 
 - Confirm the session type is Wayland (`XDG_SESSION_TYPE=wayland`).
-- Confirm GTK4 + gtk4-layer-shell are installed.
+- Confirm GTK 4.18+ and gtk4-layer-shell are installed.
 - Confirm the compositor allows layer-shell surfaces.
 - Run `noticenterctl open-panel` to validate panel control.

@@ -63,6 +63,11 @@ remote_art_policy = "browsers_too"
 allows browser media sessions to fetch remote `https` artwork too, which improves visuals
 but increases network activity and trust in webpage-controlled metadata.
 
+Native players may use bounded local cover-art files by default through
+`local_art_policy = "all_admitted"`. Browser players never receive local-file artwork. Public HTTPS
+artwork remains native-only unless `remote_art_policy = "browsers_too"` is selected explicitly;
+private addresses, credentials, redirects, and proxy use stay blocked.
+
 ## Increase refresh intervals
 
 For lightweight dashboards, increase refresh intervals:
@@ -114,6 +119,38 @@ The optional on-disk parse cache reads and writes at most 8 MiB and retains at m
 Least-recently-used entries are discarded first, so old canonical paths cannot grow the cache
 without bound. Invalid, oversized, linked, or non-regular cache files are safely ignored.
 
+## Hover styling and pointer CPU
+
+GTK recalculates styles and snapshots when hover state changes. Keep hover selectors local to the
+interactive node instead of restyling every descendant of a composite widget.
+
+Prefer direct targets such as:
+
+```css
+.unixnotis-quick-slider-volume
+.unixnotis-quick-slider-scale slider:hover {
+  border-color: #00a2ff;
+}
+
+.unixnotis-quick-slider-icon:hover {
+  background-image: linear-gradient(
+    150deg,
+    alpha(@unixnotis-accent, 0.20),
+    alpha(@unixnotis-accent-2, 0.18)
+  );
+}
+```
+
+Avoid ancestor `:hover` selectors that restyle labels, sublabels, segments, or GTK scale nodes.
+Do not change width, height, margin, padding, scrollbar size, or transforms on hover. Keep the base
+shadow stable when a pointer crosses many cards. Run `noticenterctl css-check` after editing these
+rules.
+
+The measured goal is not zero CPU during an artificial pointer sweep. A healthy panel returns to its
+idle usage as soon as movement stops, does not run an application motion callback continuously, and
+does not accumulate work across repeated openings. Do not force a GSK renderer as a performance fix;
+renderer choice is environment-specific and Cairo can be materially slower for the panel.
+
 ## Prefer simple commands
 
 Simple commands run directly and avoid shell overhead. Use `sh -c` only when a pipeline
@@ -144,6 +181,9 @@ The daemon bounds untrusted notification content before storing it:
 - raw image payloads are capped and large list/history views avoid carrying raw image buffers
 
 These limits are meant to keep popup and panel rendering predictable under noisy applications.
+Sender visuals and content images are decoded through bounded daemon workers, retained as pixels
+instead of paths, and downsampled before panel/history transport. Conversation avatars use a small
+lead slot; content thumbnails have a separate limit so one attachment cannot inflate every row.
 
 ## UI child supervision
 

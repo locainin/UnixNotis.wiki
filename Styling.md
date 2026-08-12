@@ -1,16 +1,12 @@
 # Styling
 
-UnixNotis uses GTK4 CSS. Theme files live in the config directory and are hot-reloaded
-when edited.
+UnixNotis uses GTK 4.18+ CSS. Theme files live at the paths configured in `config.toml` and are
+hot-reloaded when edited. The configured files are loaded directly; an exported manifest is not
+needed for local styling.
 
-The theme path is additive:
-
-- existing themes work through the legacy GTK color path
-- GTK runtimes with custom property support can use `var(...)`
-- `css-check` understands the modern path instead of treating it like blanket bad input
-
-Theme authors can keep writing legacy-safe CSS or use modern GTK CSS features for cleaner,
-more reusable theme files.
+GTK 4.18 custom properties are part of the supported theme contract. Use `var(...)` and `calc(...)`
+where they make a design easier to maintain; `noticenterctl css-check` validates the same active
+files the live UI loads.
 
 For a design-first workflow that connects panel structure, content, palette, component styling,
 state testing, and preset export, start with [Build Your Setup](Build-Your-Setup). This page is the
@@ -26,7 +22,10 @@ Theme files are stored under `$XDG_CONFIG_HOME/unixnotis`:
 - `widgets.css`: toggle, stat, card, and shared widget rules
 - `media.css`: media-widget-only rules loaded above `widgets.css`
 
-If a file is missing, a default template is created on startup.
+Fresh installation and repair provision missing CSS files when their configured paths stay inside
+the config root. Existing regular files are never replaced. An external configured file is preserved
+when present and is left uncreated when missing; runtime then uses the embedded fallback for that
+layer without stopping the UI.
 
 Edit the file that owns the component being changed. Shared palette and token changes belong in
 `base.css`; panel, popup, widget, and media rules belong in their matching files. Keeping one owner
@@ -35,10 +34,12 @@ the component theme.
 
 Compatibility notes:
 - `[theme].style_css` is accepted as a legacy alias for `[theme].base_css`.
-- Old setups that still have `style.css` can be migrated at startup when `base.css` is missing.
-  UnixNotis uses the old contents and then tries to rename `style.css` to `style.css.bak`.
+- UnixNotis does not automatically migrate a standalone legacy `style.css`; copy wanted rules into
+  the configured `base_css` file.
 - `noticenterctl css-check` follows the paths configured in `config.toml`, not just the standard
   file names above.
+- `theme.toml` is legacy/theme-directory compatibility metadata, not part of normal preset export.
+  It does not decide whether local CSS is read.
 
 ## Load order
 
@@ -81,10 +82,9 @@ Common tokens:
 - `unixnotis-panel-grad-1/2/3`
 - `unixnotis-notification-bg-1/2`
 
-## Modern GTK CSS support
+## GTK 4.18 CSS support
 
-UnixNotis supports modern GTK CSS on runtimes that can parse it, while keeping the legacy
-theme path intact for existing configs.
+UnixNotis requires GTK 4.18 or newer and uses one CSS capability baseline.
 
 That adds three real benefits:
 
@@ -103,20 +103,18 @@ That adds three real benefits:
 
 The goal is to support modern GTK styling without breaking existing themes.
 
-## Legacy path vs modern path
+## Supported CSS path
 
-Legacy-safe path:
-- `@define-color`
-- stock class names
-- direct fixed values like `12px`, `16px`, `alpha(...)`
+The supported runtime is GTK 4.18 or newer. Use the shared custom properties and stable UnixNotis
+hooks directly:
 
-Modern additive path:
 - `:root { --unixnotis-* }`
 - `var(--unixnotis-...)`
-- `calc(...)`
-- newer shared hook classes on panel, popup, and media widgets
+- `calc(...)` where the property accepts it
+- state hooks on panel, popup, notification, widget, and media surfaces
 
-Existing configs do not need to change. The modern path is there for themes that want it.
+Direct values remain valid for one-off styling. There is no second legacy GTK runtime path to
+maintain, and the installer rejects older GTK versions before changing the system.
 
 ## Config-driven theme knobs
 
@@ -134,18 +132,12 @@ shadow_soft_alpha = 0.30
 shadow_strong_alpha = 0.55
 ```
 
-Those config values feed both:
-
-- runtime-generated GTK compatibility values
-- the `--unixnotis-*` custom-property layer on supported GTK runtimes
-
-That matters because one config knob can drive both theme paths without forcing users to rewrite
-their CSS.
+Those config values feed the generated `--unixnotis-*` custom-property layer. One config knob can
+therefore drive the shared theme contract without forcing duplicate values into every selector.
 
 ## Shared custom properties
 
-When the GTK runtime supports custom properties, UnixNotis emits shared `--unixnotis-*`
-values that themes can consume directly.
+UnixNotis emits shared `--unixnotis-*` values that themes can consume directly.
 
 Examples:
 - `--unixnotis-ui-font-family`
@@ -177,7 +169,7 @@ Examples:
 - `--unixnotis-accent-color`
 - `--unixnotis-card-color`
 
-These values are useful because themes can keep stock layout numbers in one place instead of
+These values are useful because themes can keep layout numbers in one place instead of
 duplicating them across many rules.
 
 ## Reusable theme values
@@ -233,9 +225,9 @@ Notification list:
 - `.unixnotis-group`, `.unixnotis-group-header`
 - `.unixnotis-panel-card`
 - `.unixnotis-panel-card-grouped`
-- `.unixnotis-panel-card-group-collapsed`
-- `.unixnotis-panel-card-group-expanded`
-- `.unixnotis-stack-ghost`
+- `.unixnotis-panel-card.collapsed-group-preview`
+- `.unixnotis-group-row-collapsed`, `.unixnotis-group-row-expanded`
+- `.unixnotis-stack-layer`, `.unixnotis-stack-layer-middle`, `.unixnotis-stack-layer-back`
 
 Popup cards:
 - `.unixnotis-popup-card`
@@ -322,6 +314,12 @@ Panel card hooks:
 - `.unixnotis-panel-card-has-thumbnail`
 - `.unixnotis-panel-card-no-thumbnail`
 - `.unixnotis-panel-sender-visual`
+
+Conversation avatars use `.unixnotis-panel-sender-visual`. The neutral
+`.unixnotis-panel-card-thumbnail` slot is shared by lead visuals, while
+`.unixnotis-panel-content-image` and `.unixnotis-panel-sender-visual` identify visual
+treatments that may add a framed decorative surface. A conversation avatar remains a plain 56×56 px
+identity image in the panel; it is not an optional content thumbnail.
 
 Media cards use `.unixnotis-media-art-frame` for the bounded artwork surface and `.empty` when a
 player has no art. Native cover art is intentionally given a quiet frame so missing artwork does
@@ -478,30 +476,27 @@ Grouped row hooks:
 
 Grouped notification card hooks:
 - `.unixnotis-panel-card-grouped`
-- `.unixnotis-panel-card-group-collapsed`
-- `.unixnotis-panel-card-group-expanded`
+- `.unixnotis-panel-card.collapsed-group-preview`
+- `.unixnotis-group-row-collapsed`, `.unixnotis-group-row-expanded`
 
 Placeholder row hooks:
 - `.unixnotis-empty`
 - `.unixnotis-empty-label`
-- `.unixnotis-stack-ghost`
-- `.unixnotis-stack-ghost-<depth>`
+- `.unixnotis-stack-layer`
+- `.unixnotis-stack-layer-middle` and `.unixnotis-stack-layer-back`
 
 Notification stack notes:
-- stack ghosts are decoration inside the notification row, not separate notification records
-- `.unixnotis-stack-ghost-1` is the first depth layer and appears when a group has at least two
-  notifications
-- `.unixnotis-stack-ghost-2` is the deeper layer and appears when a group has at least three
-  notifications
-- keep ghost `min-height`, top margin, and bottom margin compact for an iOS-like card depth
-- large ghost heights make collapsed groups look like empty cards instead of stacked cards
+- stack layers are decoration inside the notification row, not separate notification records
+- `.unixnotis-stack-layer-middle` and `.unixnotis-stack-layer-back` identify the measured rear
+  layers; their visibility is controlled by group depth
+- keep layer `min-height`, top margin, and bottom margin compact for an iOS-like card depth
+- large layer heights make collapsed groups look like empty cards instead of stacked cards
 
 Shared state hooks:
 - `.active`
 - `.critical`
 - `.empty`
 - `.playing`
-- `.stacked`
 
 These hooks are one of the biggest customization gains in this update. They let themes
 react to real UI state directly.
@@ -630,3 +625,68 @@ target is a UnixNotis hook.
 CSS files are watched for changes and reloaded on write. Large edits are coalesced
 into a single reload to avoid flicker. Watcher creation and directory-registration failures are
 reported during UI startup instead of failing silently in a detached worker.
+
+## Hover performance rules
+
+Hover effects should target the widget whose pixels change. Avoid ancestor `:hover` selectors that
+restyle a composite subtree such as a quick slider, because one pointer transition can invalidate
+the slider, its labels, segment children, and GTK's internal scale nodes together.
+
+Prefer:
+
+```css
+.unixnotis-quick-slider-volume
+.unixnotis-quick-slider-scale slider:hover {
+  border-color: #00a2ff;
+}
+
+.unixnotis-quick-slider-icon:hover {
+  background-image: linear-gradient(
+    150deg,
+    alpha(@unixnotis-accent, 0.20),
+    alpha(@unixnotis-accent-2, 0.18)
+  );
+}
+```
+
+Avoid rules such as `.unixnotis-quick-slider-volume:hover slider` or
+`.unixnotis-quick-slider-volume:hover .unixnotis-quick-slider-value`. Keep scrollbar geometry,
+padding, margins, widths, heights, and transforms stable across hover and active states. A color or
+border-color change is preferable to a hover-time layout change. Validate the final file with
+`noticenterctl css-check`.
+
+## CSS-check directives
+
+An intentional cascade override may use this narrow source-range directive:
+
+```css
+/* unixnotis-css-check allow-duplicate-selectors:start */
+
+/* deliberate override */
+
+/* unixnotis-css-check allow-duplicate-selectors:end */
+```
+
+Only duplicate-selector diagnostics in that range are suppressed. The checker still parses the
+stylesheet, validates `var(...)` and supported `calc(...)` expressions, checks imports and paths, and
+reports duplicate properties or other errors. Keep the range short and closed.
+
+## Popup and inline-reply hooks
+
+Popup styling is owned by `popup.css`, including `.unixnotis-popup-card`, identity rows, close
+controls, action rows, and reply fields. Inline reply is shown only for an advertised KDE-compatible
+reply action and is authorized by the daemon; CSS cannot enable it for a notification that did not
+advertise it.
+
+## SVG artwork boundary
+
+Local SVG artwork is rasterized through the bounded `unixnotis-svg-renderer` helper. Themes can style
+the resulting image, but CSS does not grant access to remote URLs or secondary SVG images. Keep
+artwork local and validate presets before sharing them.
+
+## Hot reload boundary
+
+Saving `base.css`, `panel.css`, `popup.css`, `widgets.css`, or `media.css` triggers a debounced reload
+of that layer without changing `config.toml` or `theme.toml`. Missing, empty, invalid, oversized,
+unsafe, or unreadable files use that layer's embedded fallback. CSS reload cannot rebuild a GTK widget
+hierarchy; restart the affected UI after changing Rust layout or interaction code.

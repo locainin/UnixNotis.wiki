@@ -41,7 +41,9 @@ This is the fastest way to separate config problems from compositor or service-m
 
 - Run `noticenterctl doctor --verbose` and start with the first error-severity check.
 - Confirm the session type is Wayland: `echo $XDG_SESSION_TYPE`.
-- Confirm GTK4 + gtk4-layer-shell are installed.
+- Confirm GTK 4.18 or newer and gtk4-layer-shell are installed:
+  `pkg-config --modversion gtk4`.
+- The installer refuses GTK 4.17 and older before installing services or changing configuration.
 - Confirm the compositor allows layer-shell surfaces.
 - Run `noticenterctl open-panel --debug info` and review logs.
 - If `noticenterctl open-panel` reports that `unixnotis-center` is unavailable, restart the daemon
@@ -111,6 +113,72 @@ This is the fastest way to separate config problems from compositor or service-m
   file by accident.
 - Terminal runs use color for errors, warnings, notes, and final results. Redirected output stays
   plain text.
+
+Editing an active configured stylesheet should trigger the watcher without changing the config or
+manifest. Restart the panel or popup
+process after changing Rust/layout code; CSS hot reload cannot rebuild a GTK widget hierarchy.
+
+If a configured file is missing, empty, invalid UTF-8, oversized, a symlink, a directory, or another
+unsafe file, the affected layer uses embedded CSS. For an intentional full reset, use
+`noticenterctl preset reset-config --yes`; it backs up the fixed stock targets first: `config.toml`,
+the five standard CSS files, and the four `scripts/unixnotis-blue-light-*` helpers. Restore the
+snapshot from the installer. Restored bundled scripts are written with mode `0755`; if an expected
+target is unsafe or escapes the configuration root, that target is skipped rather than followed.
+Other eligible files continue restoring.
+
+## Notification avatars or thumbnails are missing
+
+- `panel.notification_avatars_visible` defaults to `true` and controls conversation/contact images
+  independently from `panel.notification_thumbnails_visible`, which defaults to `false`.
+- Conversation avatars use the 56×56 px lead slot. Content attachments and decorative application
+  visuals use the optional thumbnail setting and never replace a valid conversation avatar.
+- Historical rows intentionally clear sender pixels and visual roles, so an old notification can
+  show no image even when its active predecessor showed one.
+- Sender paths are materialized and bounded by the daemon. A rejected path, unsafe file, or missing
+  pixel payload falls back to no image; clients never read sender paths themselves.
+
+## Notification actions disappear when a timeout elapses
+
+A sender-provided positive timeout closes a non-resident notification at the same deadline that
+hides its popup, so its actions correctly disappear. With `expire_timeout = -1`, UnixNotis uses its
+own display policy: an ordinary notification can remain active after the banner hides, while a
+transient non-resident notification closes after the configured duration. Resident notifications
+remain active until explicitly closed. Use `noticenterctl explain-notification <id>` to inspect the
+resolved policy and exact active generation. Archived rows never replay historical D-Bus actions.
+
+## Notification cards overlap or look clipped
+
+- Restart the center after Rust/layout changes; CSS reload cannot rebuild rows.
+- Current stacks use a measured same-cell grid with positive offsets. Do not restore negative CSS
+  margins or an overlay-wide clipping workaround.
+- Structural row separation is owned by GTK layout, while CSS owns surfaces, shadows, and hooks.
+- Run `noticenterctl css-check` after stylesheet edits. A stale `panel.css` can change the visual
+treatment, but it cannot repair a stale running widget hierarchy.
+
+## Inline reply is missing or rejected
+
+Inline reply is a KDE-compatible extension. It appears only when the notification advertises a
+supported reply action and the resolved interaction policy allows it.
+
+- Check the active generation with `noticenterctl explain-notification <id>`.
+- A same-id replacement creates a new generation and invalidates an older reply editor.
+- Empty, oversized, stale, or unauthorized replies are rejected without closing the notification.
+- A successful reply removes a non-resident notification after delivery; resident notifications stay
+  active.
+- If the original application has lost its bus ownership, the daemon rejects the reply safely.
+- Reconnect the daemon and panel before retrying a stale editor; do not reuse an old generation value.
+
+## SVG icons are rejected
+
+The bundled `unixnotis-svg-renderer` helper is required for SVG rasterization. It accepts at most
+1,024,000 SVG bytes and produces no more than 2048×2048 pixels. SVGs that reference secondary or
+external images are rejected. The helper applies CPU, address-space, and file-size limits and clears
+the inherited environment; it is a constrained helper, not a complete filesystem sandbox.
+
+- Confirm the helper is installed beside the other UnixNotis binaries.
+- Re-run `noticenterctl doctor --verbose` after repairing a release installation.
+- Keep preset SVG assets local, regular, and within the documented size limits.
+- Use a PNG fallback when an SVG depends on external or embedded secondary images.
 
 ## Shared preset import fails
 
@@ -200,6 +268,47 @@ This is the fastest way to separate config problems from compositor or service-m
 - With `inhibit.mode = "drop_all"`, incoming notifications are ignored while inhibited.
 - Rules can also suppress popups with `no_popup = true`.
 
+If a renderer restarts, a generation that was already visible is not seeded again. A candidate that
+was admitted but never became visible remains eligible for one later delivery.
+
+## Attribution output is confusing
+
+Run:
+
+```sh
+noticenterctl explain-notification <id>
+```
+
+Read the output in this order:
+
+1. `display_name` is the label shown in the UI;
+2. `claimed_name` and `badge_icon` are sender-provided presentation hints;
+3. `desktop_id` and launch evidence describe the local application association;
+4. `assurance` and `status` describe how strongly the daemon associated the sender;
+5. `interactions` lists independent policy for default activation, buttons, and inline reply;
+6. `reason` and `diagnostic_detail` explain unresolved, conflicting, relayed, or denied states;
+7. `group_key` controls grouping and is not an authorization credential.
+
+An unverified name or icon can still be displayed, but it never grants action authority or permission
+to read a sender-controlled host path. Run `noticenterctl refresh-applications` after installing,
+removing, or editing desktop files or icon associations.
+
+## CSS-check duplicate-selector warnings
+
+Use the narrow source-range directive only for a deliberate cascade override:
+
+```css
+/* unixnotis-css-check allow-duplicate-selectors:start */
+
+/* intentional cascade overrides */
+
+/* unixnotis-css-check allow-duplicate-selectors:end */
+```
+
+The directive applies only to the enclosed source range. An unterminated directive does not suppress
+the rest of the stylesheet. `css-check` still parses the file, checks supported `var(...)` and
+`calc(...)` expressions, validates paths, and reports other lint errors. Use the directive sparingly.
+
 ## Notification sound does not play
 
 - Confirm `[sound].enabled = true`.
@@ -208,9 +317,12 @@ This is the fastest way to separate config problems from compositor or service-m
 - Check whether a notification or rule is suppressing sound:
   - notification hint `suppress-sound`
   - rule field `silent = true`
-- `sound-file` hints and configured sound files must be local regular files, no larger than
-  `16 MiB`, with one of: `wav`, `ogg`, `oga`, `mp3`, `flac`, `m4a`, `aac`.
-- `file://` sound hints must be local paths. Remote file hosts are ignored.
+- Sender-provided `sound-file` hints are disabled unless `[sound].allow_file_hints = true` and the
+  resolved path is beneath one of `[sound].allowed_file_hint_dirs`.
+- Allowed sender hints must be local regular uncompressed PCM WAV files no larger than `16 MiB`.
+  Invalid, remote, out-of-directory, symlinked, or unsupported hints fall back to `sound-name` and
+  then the configured defaults. Configured default files may also use `ogg`, `oga`, `mp3`, `flac`,
+  `m4a`, or `aac`.
 - Rapid bursts are rate-limited, so some sounds can be skipped while notifications still appear.
 
 ## Icons missing
@@ -283,6 +395,7 @@ This is the fastest way to separate config problems from compositor or service-m
 ## Restore config after a bad edit
 
 - Run the installer and choose **Reset config** → **Restore backup**.
-- Backups live under `$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD`.
-- Fallback backup path: `$HOME/.config/unixnotis/Backup-YYYY-MM-DD`.
+- Reset backups live under `$XDG_CONFIG_HOME/unixnotis/Backup-YYYY-MM-DD-HHMMSS[-NNN]`.
+- Fallback reset backup path: `$HOME/.config/unixnotis/Backup-YYYY-MM-DD-HHMMSS[-NNN]`.
+- The optional `-NNN` suffix is added only for same-second reset collisions.
 - Retention is controlled in `$XDG_CONFIG_HOME/unixnotis/installer.toml`.

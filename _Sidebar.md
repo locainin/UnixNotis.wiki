@@ -1,19 +1,41 @@
 # UnixNotis
 
+## Start here
+
 - [Home](Home)
 - [Installation](Installation)
-- [Build Your Setup](Build-Your-Setup)
+- [Upgrade Guide](Upgrade-Guide)
+
+## Configure
+
 - [Configuration](Configuration)
-- [Styling](Styling)
-- [Widgets](Widgets)
 - [Rules](Rules)
-- [D-Bus API](D-Bus-API)
-- [CLI](CLI)
+- [Widgets](Widgets)
+
+## Appearance and sharing
+
+- [Styling](Styling)
 - [Presets](Presets)
-- [Troubleshooting](Troubleshooting)
-- [Development](Development)
-- [Performance](Performance)
+- [Examples](Examples)
+
+## Security and behavior
+
+- [Notification Lifecycle](Notification-Lifecycle)
+- [Theming and Security](Theming-and-Security)
+- [D-Bus API](D-Bus-API)
+
+## Operate and diagnose
+
+- [CLI](CLI)
+- [Service Managers and Session Environment](Service-Managers-and-Session-Environment)
 - [Paths and Files](Paths-and-Files)
+- [Performance](Performance)
+- [Troubleshooting](Troubleshooting)
+
+## Contribute
+
+- [Development](Development)
+- [Build Your Setup](Build-Your-Setup)
 
 ## Examples
 

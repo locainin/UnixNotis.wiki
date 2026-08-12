@@ -13,12 +13,19 @@ This is the easiest way to share an active setup with:
 The preset flow lives in `noticenterctl`, so it does not depend on D-Bus or a
 running daemon.
 
+Presets are portable snapshots, not runtime theme switches. Normal preset export selects
+`config.toml`, the active CSS files, referenced assets, and required command/script dependencies;
+it does not include `theme.toml` as a runtime or export requirement. A local `theme.toml` remains
+compatibility metadata for theme-directory workflows only. Bundles created before the active theme
+and timeout contracts should be inspected and re-exported with the target `noticenterctl`.
+
 ## Commands
 
 ```sh
 noticenterctl preset export name.unixnotis
 noticenterctl preset inspect name.unixnotis
 noticenterctl preset import name.unixnotis
+noticenterctl preset reset-config --yes
 ```
 
 If the file name is missing the `.unixnotis` extension, `noticenterctl` prompts
@@ -44,6 +51,21 @@ The raw tar preflight sees extension records that the tar library normally consu
 Payload limits use the effective entry size after a PAX `size` override, so a small raw header or a
 highly compressed metadata record cannot bypass the decompressed-input policy. `preset inspect` and
 `preset import` use this same reader.
+
+## Re-export after an upgrade
+
+Re-export every bundle that is distributed with a setup or published on the wiki:
+
+```sh
+noticenterctl preset inspect old.unixnotis
+noticenterctl preset import old.unixnotis --dry-run
+# Review commands, scripts, CSS paths, and asset references, then export from the live setup
+noticenterctl preset export current.unixnotis --force
+```
+
+This refreshes the manifest, current config defaults, active `media.css` wiring, avatar setting,
+artwork policy, and bounded dependency closure. Do not edit the tar stream by hand or publish a
+bundle that still points at a local `unixnotis-stock` directory.
 
 ## Export
 
@@ -73,6 +95,10 @@ noticenterctl preset export name.unixnotis
 
 Export uses this dependency closure deliberately. Keeping a wiki checkout, recording, download,
 or unrelated project under the config directory does not make that content part of a preset.
+
+An exported config may omit optional fields whose values are schema defaults. Behavior-sensitive fields
+should be explicit in a distributed preset. Load, inspect, and re-export a bundle with the target CLI
+before publishing it so defaults do not change its meaning across releases.
 
 ### Shell dependency discovery
 
@@ -314,7 +340,7 @@ noticenterctl preset import name.unixnotis --except assets/bg.png
 If import overwrites local files, UnixNotis creates a dated backup directory
 under the config root first.
 
-Backup names use the same format as reset/restore:
+Preset import backups use a date-only name, separate from the timestamped reset backups:
 
 - `Backup-YYYY-MM-DD`
 - `Backup-YYYY-MM-DD-001`

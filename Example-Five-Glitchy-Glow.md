@@ -2,13 +2,9 @@
 
 [Preview Video](videos/GlitchyGlow.mp4)
 
-This example is shared as a preset bundle instead of a large config and CSS dump.
-
-That keeps the example 1:1 with the preview:
-- the config is included
-- the CSS files are included
-- the assets are included
-- the widget scripts are included
+This example is shared as a preset bundle. Inspect it before import, import it into a disposable
+configuration, edit the resulting files, validate them, and export a new bundle when sharing a remix.
+The bundle includes the configuration, active theme paths, assets, and scripts used by the preview.
 
 ## Download
 
@@ -79,4 +75,4 @@ system through [Build Your Setup](Build-Your-Setup).
   own limit
 - Current `css-check` accepts the animations and finds no CSS errors; it reports one natural-width
   warning because the toggle grid may ask GTK to exceed the configured 460 px panel width
-- The bundle is the source of truth for the exact preview; remix its layers instead of transcribing it
+- The exported files are the preview setup; change those files directly when making a remix

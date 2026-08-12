@@ -2,13 +2,9 @@
 
 ![Example Three](images/ExampleThree.png)
 
-This example is shared as a preset bundle instead of a large config, CSS, and script dump.
-
-That keeps the example 1:1 with the screenshot:
-- the config is included
-- the CSS files are included
-- installer backup settings are included
-- the widget scripts are included
+This example is shared as a preset bundle. Inspect it before import, import it into a disposable
+configuration, edit the resulting files and scripts, validate them, and export a new bundle when
+sharing a remix. The bundle includes the configuration and active theme paths used by the preview.
 
 ## Download
 
@@ -75,4 +71,4 @@ defines no transitions or keyframe animations.
 - The Night toggle's three blue-light helper files are not part of this bundle. A normal installed
   UnixNotis startup can provision the shipped helpers at those standard paths; custom deployments
   should provide, replace, or disable them explicitly
-- The bundle is the source of truth for the exact preview; remix its layers instead of transcribing it
+- The exported files are the preview setup; change those files directly when making a remix

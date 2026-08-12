@@ -2,13 +2,9 @@
 
 ![Example Four](images/ExampleFour.png)
 
-This example is now shared as a preset bundle instead of a large config and CSS dump.
-
-That keeps the example 1:1 with the screenshot:
-- the config is included
-- the CSS files are included
-- the assets are included
-- the widget scripts are included
+This example is shared as a preset bundle. Inspect it before import, import it into a disposable
+configuration, edit the resulting files, validate them, and export a new bundle when sharing a remix.
+The bundle includes the configuration, active theme paths, assets, and scripts used by the preview.
 
 ## Download
 
@@ -72,4 +68,4 @@ art direction while keeping the same composition lessons.
   from a focused remix
 - Current `css-check` finds no CSS errors, but reports natural-width warnings for the media row and
   fixed toggle grid at the configured 420 px panel width
-- The bundle is the source of truth for the exact preview; remix its layers instead of transcribing it
+- The exported files are the preview setup; change those files directly when making a remix

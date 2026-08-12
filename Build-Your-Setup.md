@@ -77,11 +77,11 @@ art-led layout can stay nearly monochrome.
 
 ## First pass: shape the panel
 
-Start with structure and leave component CSS alone. The following is a valid partial version 2
-configuration; fields not shown use current defaults:
+Start with structure and leave component CSS alone. The following is a valid partial schema-5
+configuration; fields not shown use schema defaults:
 
 ```toml
-config_version = 2
+config_version = 5
 
 [panel]
 anchor = "right"
@@ -93,6 +93,7 @@ search_visible = false
 notification_section_visible = true
 notification_metadata_visible = false
 notification_thumbnails_visible = false
+notification_avatars_visible = true
 quick_actions_label = "Controls"
 system_status_label = "System"
 recent_notifications_label = "Activity"
@@ -451,10 +452,12 @@ The final inspection should answer all of these:
 
 ## Where to go deeper
 
-- [Configuration](Configuration) — every structural field and current default
+- [Configuration](Configuration) — every structural field and schema default
 - [Styling](Styling) — theme tokens, selectors, state hooks, and load order
 - [Widgets](Widgets) — commands, scripts, plugins, icons, and widget schemas
 - [Rules](Rules) — per-application and per-notification behavior
 - [Examples](Examples) — complete themes to inspect and remix
 - [Presets](Presets) — export, inspection, selective import, and portability
 - [Troubleshooting](Troubleshooting) — reload, sizing, media, asset, and command problems
+- [Service Managers and Session Environment](Service-Managers-and-Session-Environment) — session
+  variables and user-service backends

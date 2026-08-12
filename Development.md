@@ -31,7 +31,8 @@
   and window geometry.
 - `crates/unixnotis-core/src/config/panel/`: panel configuration, section order, and action metadata.
 - `crates/unixnotis-core/src/config/layout/`: shared anchor/margin primitives and popup layout.
-- `crates/unixnotis-core/src/config/loading/`: config I/O, diagnostics, and versioned migrations.
+- `crates/unixnotis-core/src/config/loading/`: bounded config I/O, current-schema validation, diagnostics,
+  and theme/script file provisioning.
 - `crates/unixnotis-core/src/config/runtime/sanitize/`: runtime sanitization passes.
 - `crates/unixnotis-core/src/config/widgets/`: slider, toggle, stat, card, and plugin schemas.
 - `crates/unixnotis-core/src/config/appearance/icon_assets/`: bounded icon path validation and
@@ -67,6 +68,12 @@
   Hyprland, binary discovery, and build acceleration.
 - `crates/unixnotis-installer/src/service_manager/`: backend implementations and installation
   orchestration for systemd, dinit, runit, and s6.
+- `crates/unixnotis-installer/src/actions/environment/`: compositor-session validation and
+  service-manager environment synchronization.
+- `crates/unixnotis-core/src/model/attribution.rs` and daemon attribution modules: desktop
+  association, assurance, interaction policy, and diagnostic explanations.
+- `unixnotis-svg-renderer`: bounded SVG rasterization helper used for local artwork; it is a
+  constrained helper, not a general filesystem sandbox.
 
 ### Center media architecture
 
@@ -89,9 +96,15 @@ group through `pub(super)` boundaries; test access should not widen the public m
 
 ## Build and test
 
+`cargo nextest` is a separate Cargo subcommand. Install it once when it is not already available:
+
+```sh
+cargo install cargo-nextest --locked
+```
+
 ```sh
 cargo build --release
-cargo test --workspace --all-targets --all-features
+cargo nextest run --workspace --all-targets --all-features
 cargo clippy --all-targets --all-features -- \
   -D warnings \
   -W clippy::pedantic \
@@ -99,12 +112,34 @@ cargo clippy --all-targets --all-features -- \
   -W clippy::undocumented_unsafe_blocks \
   -W clippy::multiple_unsafe_ops_per_block \
   -W clippy::mem_forget \
+  -W clippy::unnecessary_safety_comment \
+  -W clippy::unnecessary_safety_doc \
+  -W clippy::allow_attributes_without_reason \
+  -W clippy::allow_attributes \
+  -W clippy::missing_assert_message \
+  -W clippy::map_err_ignore \
+  -W clippy::unwrap_used \
+  -W clippy::unwrap_in_result \
+  -W clippy::cfg_not_test \
   -W clippy::cast_ptr_alignment \
   -W clippy::transmute_ptr_to_ptr \
   -W clippy::fn_to_numeric_cast_any \
   -W clippy::as_pointer_underscore \
   -W clippy::lossy_float_literal
 ```
+
+GTK tests that create windows run under a Wayland/Xvfb and session-bus harness, for example:
+
+```sh
+xvfb-run -a dbus-run-session -- cargo nextest run -p unixnotis-center
+```
+
+The workspace requires GTK 4.18. Test placement mirrors production modules under `tests/`, but
+`mod.rs` files only route modules; behavior belongs in descriptive test files.
+
+The session-environment backends, popup readiness/reconciliation, SVG helper, notification
+attribution pipeline, and CSS-check parser each have focused tests near their production module.
+Keep cross-process behavior in an integration test rather than hiding it behind a large mock.
 
 ## Optional build acceleration
 
@@ -126,6 +161,10 @@ Remove `.cargo/config.toml` and the wrapper script to disable build acceleration
 ```sh
 noticenterctl css-check
 ```
+
+The checker covers active theme paths, bounded imports, GTK expressions, duplicate selectors,
+geometry pressure, and the intentional duplicate-selector range directive described in
+[Styling](Styling#css-check-directives).
 
 ## Clippy policy
 
