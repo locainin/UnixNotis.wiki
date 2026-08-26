@@ -145,7 +145,7 @@ theme directory. Their exact location depends on the backend:
 - s6-rc: files under the configured `UNIXNOTIS_S6_DATA_DIR` and live root selected by
   `UNIXNOTIS_S6RC_LIVE_DIR`.
 
-Use `noticenterctl sync-session-environment` to write the current compositor values. Do not copy
+Use `noticenterctl doctor repair-session` to write the current compositor values. Do not copy
 these files into `config.toml`; see [Service Managers and Session Environment](Service-Managers-and-Session-Environment).
 
 ## Reset and exported stock themes

@@ -431,7 +431,10 @@ Height behavior notes:
 - `width`: requested width in logical pixels.
   On smaller displays, runtime caps this to a monitor-aware maximum so popup cards do not dominate the screen.
 - `default_timeout_ms`, `critical_timeout_ms`.
-- `allow_click_through`: disable input handling when true.
+- `pause_on_hover`: pauses the popup hide timer while the pointer is over the popup. The remaining
+  timeout resumes when the pointer leaves. Default: `true`.
+- `allow_click_through`: disables input handling when `true`. Hover pausing has no effect when this
+  is `true`, because click-through popups do not receive pointer interaction.
 - `output`: optional Wayland output name.
 - `[popups.margin]`: margins in logical pixels.
 
@@ -439,9 +442,10 @@ Defaults:
 - `anchor = "top-right"`
 - `width = 360`
 - `spacing = 12`
-- `max_visible = 4`
+- `max_visible = 3`
 - `default_timeout_ms = 5000`
 - `critical_timeout_ms = none`
+- `pause_on_hover = true`
 - `allow_click_through = false`
 
 Expiration behavior uses separate banner and active-record clocks:

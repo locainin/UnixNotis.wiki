@@ -2,13 +2,17 @@
 
 `noticenterctl` talks to the UnixNotis control plane over D-Bus.
 
-Five command families start locally and do not require a healthy daemon before they can report:
+These command families have local entry points and can report useful failures without a healthy
+daemon:
 
 - `css-check`
-- `doctor`
+- `doctor`, including `doctor repair-session`
 - `preset ...`
 - `theme ...`
-- `sync-session-environment ...`
+- `dev logs`
+
+The `dev` family is intentionally hidden from normal top-level help so regular users get a cleaner
+command surface. Show its technical commands explicitly with `noticenterctl dev --help`.
 
 `preset reset-config` is local-only and uses the same transactional core operation as the installer.
 
@@ -79,7 +83,7 @@ cargo run --release -p noticenterctl -- open-panel
 ## Commands
 
 - `toggle-panel`
-- `open-panel [--debug <level>]` where level is `critical|warn|info|verbose`
+- `open-panel`
 - `close-panel`
 - `dnd <on|off|toggle> [--for <DURATION> | --until <HH:MM>]`
 - `clear`
@@ -87,11 +91,8 @@ cargo run --release -p noticenterctl -- open-panel
 - `clear-active`
 - `clear-history`
 - `dismiss <id>`
-- `explain-notification <id>`
-- `refresh-applications`
-- `sync-session-environment [--service-manager <auto|systemd|dinit|runit|s6|manual>]`
-- `list-active [--full]`
-- `list-history [--full]`
+- `list-active`
+- `list-history`
 - `inhibit <reason> [--scope <all|popups>]`
 - `uninhibit <id>`
 - `list-inhibitors`
@@ -102,6 +103,30 @@ cargo run --release -p noticenterctl -- open-panel
 - `preset import <name.unixnotis> [--except <path> ...] [--dry-run] [--allow-exec] [--allow-external-css]`
 - `preset reset-config [--yes]`
 - `theme export-stock [--output <directory>]`
+- `doctor repair-session [--service-manager <auto|systemd|dinit|runit|s6>]`
+
+## Developer commands
+
+The hidden `dev` family contains technical commands that are useful for diagnostics and
+maintenance but are intentionally omitted from normal top-level help:
+
+- `dev open-panel [--level <critical|warn|info|verbose>]`
+- `dev refresh-applications`
+- `dev explain-notification <id>`
+- `dev dump-active`
+- `dev dump-history`
+- `dev logs`
+
+The dump commands require diagnostic mode:
+
+```sh
+UNIXNOTIS_DIAGNOSTIC=1 noticenterctl dev dump-active
+UNIXNOTIS_DIAGNOSTIC=1 noticenterctl dev dump-history
+```
+
+`dev logs` follows the UnixNotis daemon's user-service journal until interrupted. It requires
+`journalctl` and an available user-journal stream; when those are unavailable, run the daemon in a
+terminal to watch its output directly.
 
 ## Timed DND
 
@@ -113,13 +138,13 @@ An already-passed `--until` value means the next local occurrence, not an immedi
 Invalid durations, missing units, invalid clock values, and timing flags on `dnd off` or `dnd toggle`
 are rejected before the DND state changes.
 
-## Session environment synchronization
+## Session environment repair
 
 Run this from the compositor session when a service manager cannot see the graphical environment:
 
 ```sh
-noticenterctl sync-session-environment
-noticenterctl sync-session-environment --service-manager systemd
+noticenterctl doctor repair-session
+noticenterctl doctor repair-session --service-manager systemd
 ```
 
 It validates `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`, imports the supported session variables, and
@@ -146,18 +171,19 @@ installer UI and restores eligible bundled scripts with mode `0755`.
 
 ## Notification diagnostics
 
-Use `explain-notification` for the daemon's attribution, interaction, popup-admission, renderer, and
-delivery-stage decision for one active id:
+Use `dev explain-notification` for the daemon's attribution, interaction, popup-admission, renderer,
+and delivery-stage decision for one active id:
 
 ```sh
-noticenterctl explain-notification 42
+noticenterctl dev explain-notification 42
 ```
 
 The output is diagnostic only. It does not authorize an action or bypass a generation check. Read
 `display_name` as the UI label, `desktop_id` and assurance as local association evidence, and
 `claimed_name`/`badge_icon` as presentation input. `reason` and `diagnostic_detail` explain why a
 sender is unresolved, conflicting, relayed, or denied. Action, default activation, and inline-reply
-policies are independent. Run `refresh-applications` after changing desktop files or icon themes.
+policies are independent. Run `dev refresh-applications` after changing desktop files or icon
+themes.
 
 ## Refresh application associations
 
@@ -165,7 +191,7 @@ Rebuild the daemon's desktop-application index immediately after installing, rem
 `.desktop` file, changing an application badge association, or installing an icon theme:
 
 ```sh
-noticenterctl refresh-applications
+noticenterctl dev refresh-applications
 ```
 
 The command changes local association data only. It does not rewrite notification payloads or grant
@@ -189,6 +215,8 @@ noticenterctl doctor --verbose
 noticenterctl doctor --json
 noticenterctl doctor --service-manager dinit
 noticenterctl doctor --config "$HOME/.config/unixnotis-alt/config.toml"
+noticenterctl doctor repair-session
+noticenterctl doctor repair-session --service-manager systemd
 ```
 
 The JSON format contains a top-level `schema_version` value of `1` and preserves stable check IDs
@@ -208,24 +236,25 @@ way.
 
 ## Debug logging
 
-`open-panel --debug` enables panel debug logging for the current session:
+`dev open-panel` enables panel debug rendering for the current session:
 
 ```sh
-UNIXNOTIS_DIAGNOSTIC=1 noticenterctl open-panel --debug verbose
+noticenterctl dev open-panel --level verbose
 ```
 
-`open-panel --debug` without a level uses `info`.
+Without `--level`, `dev open-panel` uses `info`.
 
 For panel-open performance work, `UNIXNOTIS_PERF_PROBE=1` can be added to the same
 command. See the Performance wiki page for the profiling workflow.
 
 ## Listing notifications
 
-The `--full` flag emits summaries and bodies when diagnostic mode is enabled.
+The developer dump commands emit summaries and bodies when diagnostic mode is enabled.
 The output stays single-line safe for terminal use, so control characters are stripped:
 
 ```sh
-UNIXNOTIS_DIAGNOSTIC=1 noticenterctl list-active --full
+UNIXNOTIS_DIAGNOSTIC=1 noticenterctl dev dump-active
+UNIXNOTIS_DIAGNOSTIC=1 noticenterctl dev dump-history
 ```
 
 ## Inhibit examples

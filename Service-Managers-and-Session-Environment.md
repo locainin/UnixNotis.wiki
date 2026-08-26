@@ -52,14 +52,14 @@ The service needs the values from the compositor session that owns the graphical
 `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` are required for a live graphical installation. Run the
 synchronization command from that session, not from a root shell or an unrelated SSH session.
 
-## Synchronize the environment
+## Repair the session environment
 
 Use the CLI after logging into the compositor session or after changing the service manager:
 
 ```sh
-noticenterctl sync-session-environment
-noticenterctl sync-session-environment --service-manager auto
-noticenterctl sync-session-environment --service-manager systemd
+noticenterctl doctor repair-session
+noticenterctl doctor repair-session --service-manager auto
+noticenterctl doctor repair-session --service-manager systemd
 ```
 
 The command validates the compositor values, writes them through the selected backend, and reports
@@ -152,7 +152,7 @@ If synchronization fails:
 
 1. Confirm `echo "$XDG_SESSION_TYPE"` reports `wayland`.
 2. Confirm `echo "$WAYLAND_DISPLAY"` and `echo "$XDG_RUNTIME_DIR"` identify a live session.
-3. Run `noticenterctl sync-session-environment --service-manager <backend>` from that session.
+3. Run `noticenterctl doctor repair-session --service-manager <backend>` from that session.
 4. Restart the selected user service.
 5. Run `noticenterctl doctor --verbose` again.
 

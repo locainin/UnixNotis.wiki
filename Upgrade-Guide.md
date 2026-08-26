@@ -62,24 +62,24 @@ systemctl --user status unixnotis-daemon.service
 ```sh
 noticenterctl doctor --verbose
 noticenterctl css-check
-noticenterctl list-active --full
-noticenterctl refresh-applications
+UNIXNOTIS_DIAGNOSTIC=1 noticenterctl dev dump-active
+noticenterctl dev refresh-applications
 ```
 
 If the compositor session environment changed, synchronize it explicitly:
 
 ```sh
-noticenterctl sync-session-environment
+noticenterctl doctor repair-session
 ```
 
-The environment command belongs to the new CLI. Do not use it as a pre-upgrade step unless the old
-installation already provides it.
+Run the repair command from the active compositor session. Do not use it as a pre-upgrade step
+unless the old installation already provides the current command.
 
 When changing service managers, install with the explicit backend and then synchronize the session:
 
 ```sh
 unixnotis-installer --service-manager dinit
-noticenterctl sync-session-environment --service-manager dinit
+noticenterctl doctor repair-session --service-manager dinit
 noticenterctl doctor --verbose --service-manager dinit
 ```
 
@@ -253,8 +253,8 @@ After the new CLI is installed, run the checks against the exact configuration t
 ```sh
 noticenterctl doctor --verbose
 noticenterctl css-check
-noticenterctl refresh-applications
-noticenterctl explain-notification <ID>
+noticenterctl dev refresh-applications
+noticenterctl dev explain-notification <ID>
 ```
 
 Then verify:

@@ -204,10 +204,10 @@ The installer imports only the session values UnixNotis needs:
 For systemd and dinit, the values are imported through the manager. For runit and s6, they
 are written into backend-owned `env` files before the service starts.
 
-After a compositor restart or a manager migration, synchronize explicitly:
+After a compositor restart or a manager migration, repair the session environment explicitly:
 
 ```sh
-noticenterctl sync-session-environment
+noticenterctl doctor repair-session
 ```
 
 The command must run from the active compositor session. It does not create a fake display or copy

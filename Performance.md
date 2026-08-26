@@ -84,7 +84,7 @@ refresh_interval_slow_ms = 6000
 steady-state churn:
 
 ```sh
-UNIXNOTIS_PERF_PROBE=1 noticenterctl open-panel --debug verbose
+UNIXNOTIS_PERF_PROBE=1 noticenterctl dev open-panel --level verbose
 ```
 
 This is meant for profiling sessions, not normal daily use.

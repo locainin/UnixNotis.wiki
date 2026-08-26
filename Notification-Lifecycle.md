@@ -83,6 +83,10 @@ flag also controls history treatment.
 Rules can modify urgency, timeout, resident, and transient flags before this table is evaluated. See
 [Rules](Rules).
 
+When `popups.pause_on_hover` is enabled, automatic popup expiration pauses while the pointer is over
+the popup and resumes with the remaining timeout when the pointer leaves; `allow_click_through = true`
+disables this because the popup does not receive pointer input.
+
 ## Closing and history
 
 An expiration closes the exact active generation and emits the freedesktop close reason `Expired`.
@@ -153,8 +157,8 @@ for the file, SVG, and media-art boundaries.
 Inspect the current generation and its resolved policy with:
 
 ```sh
-noticenterctl explain-notification <ID>
-noticenterctl list-active --full
+noticenterctl dev explain-notification <ID>
+UNIXNOTIS_DIAGNOSTIC=1 noticenterctl dev dump-active
 noticenterctl doctor --verbose
 ```
 

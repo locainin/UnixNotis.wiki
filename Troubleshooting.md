@@ -45,7 +45,7 @@ This is the fastest way to separate config problems from compositor or service-m
   `pkg-config --modversion gtk4`.
 - The installer refuses GTK 4.17 and older before installing services or changing configuration.
 - Confirm the compositor allows layer-shell surfaces.
-- Run `noticenterctl open-panel --debug info` and review logs.
+- Run `noticenterctl dev open-panel --level info` and review logs.
 - If `noticenterctl open-panel` reports that `unixnotis-center` is unavailable, restart the daemon
   or inspect the selected user service. The daemon only sends panel requests after the center marks
   itself ready.
@@ -143,7 +143,7 @@ A sender-provided positive timeout closes a non-resident notification at the sam
 hides its popup, so its actions correctly disappear. With `expire_timeout = -1`, UnixNotis uses its
 own display policy: an ordinary notification can remain active after the banner hides, while a
 transient non-resident notification closes after the configured duration. Resident notifications
-remain active until explicitly closed. Use `noticenterctl explain-notification <id>` to inspect the
+remain active until explicitly closed. Use `noticenterctl dev explain-notification <id>` to inspect the
 resolved policy and exact active generation. Archived rows never replay historical D-Bus actions.
 
 ## Notification cards overlap or look clipped
@@ -160,7 +160,7 @@ treatment, but it cannot repair a stale running widget hierarchy.
 Inline reply is a KDE-compatible extension. It appears only when the notification advertises a
 supported reply action and the resolved interaction policy allows it.
 
-- Check the active generation with `noticenterctl explain-notification <id>`.
+- Check the active generation with `noticenterctl dev explain-notification <id>`.
 - A same-id replacement creates a new generation and invalidates an older reply editor.
 - Empty, oversized, stale, or unauthorized replies are rejected without closing the notification.
 - A successful reply removes a non-resident notification after delivery; resident notifications stay
@@ -276,7 +276,7 @@ was admitted but never became visible remains eligible for one later delivery.
 Run:
 
 ```sh
-noticenterctl explain-notification <id>
+noticenterctl dev explain-notification <id>
 ```
 
 Read the output in this order:
@@ -290,7 +290,7 @@ Read the output in this order:
 7. `group_key` controls grouping and is not an authorization credential.
 
 An unverified name or icon can still be displayed, but it never grants action authority or permission
-to read a sender-controlled host path. Run `noticenterctl refresh-applications` after installing,
+to read a sender-controlled host path. Run `noticenterctl dev refresh-applications` after installing,
 removing, or editing desktop files or icon associations.
 
 ## CSS-check duplicate-selector warnings
